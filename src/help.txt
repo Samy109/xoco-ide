@@ -1,0 +1,295 @@
+println|Prints a value and starts a new line.|println("Hello!")
+print|Prints a value and stays on the same line.|print("Loading...")
+readLine|Reads a line that the user types. It is `null` when there is nothing more to read.|val line = readLine() ?: ""
+ask|Shows a question and gives back what the user types.|val name = ask("Your name? ")
+args|The words that were written behind the program's name when it was started.|for (a in args()) println(a)
+clock|Seconds since the program started, for measuring time.|val start = clock()
+sleep|Waits for a number of milliseconds.|sleep(500)   // half a second
+random|A random whole number out of a range.|val dice = random(1..6)
+randomFloat|A random number from 0 up to 1.|if (randomFloat() < 0.5) println("heads")
+panic|Stops the program with a message. For things that should never happen.|panic("no level called $name")
+assert|Stops the program if something is not true. Tests are made of these.|assert(total == 10, "the total is wrong")
+exit|Ends the program. 0 means that all went well.|exit(1)
+min|The smaller of two values.|min(3, 8)   // 3
+max|The larger of two values.|max(3, 8)   // 8
+readFile|The whole text of a file. It throws an error message if that fails.|val text = try readFile("notes.txt")
+writeFile|Writes text to a file and replaces what was in it.|try writeFile("notes.txt", "milk")
+appendFile|Adds text to the end of a file.|try appendFile("log.txt", "started\n")
+deleteFile|Removes a file.|try deleteFile("old.txt")
+fileExists|Is there a file with this name?|if (fileExists("save.txt")) println("welcome back")
+listFiles|The names of everything in a folder.|for (f in try listFiles(".")) println(f)
+spawn|Starts work that runs at the same time. `wait()` gives its result.|val task = spawn { slowSum() }\nprintln(task.wait())
+repeat|Does something a number of times.|repeat(3) { println("Hip hip hooray") }
+List|An ordered list of values. Usually written `[1, 2, 3]`.|val names: List<String> = []\nval zeros = List(10) { 0 }
+Set|A collection where every value appears once.|val seen = Set<Int>()
+Map|Values that are found by a key.|val ages = ["Ann": 9, "Bo": 11]
+Shared|A value that several places, or several tasks, can hold and change.|val score = Shared(0)\nscore.update { it + 1 }
+Channel|Sends values from one task to another.|val numbers = Channel<Int>()
+Any.toString|The value as text.|42.toString()   // "42"
+Any.clone|A separate copy.|val mine = list.clone()
+Any.coerceIn|The value, kept between a lowest and a highest one.|health.coerceIn(0, 100)
+Any.let|Does something with a value and gives back the result. After `?.` it only runs when there is a value.|name?.let { println("Hi $it") }
+Any.also|Does something with a value and gives the value itself back.|val d = Dog("Rex").also { it.bark() }
+Any.getOrPut|The value for a key. If there is none yet, the block makes one and it is kept.|groups.getOrPut(name) { [] }.add(item)
+Any.with|Works on a shared value while nobody else can touch it.|score.with { s -> s += 10 }
+Any.update|Replaces a shared value by a new one.|score.update { it + 1 }
+Int.toFloat|The same number with a decimal point.|7.toFloat() / 2   // 3.5
+Int.toChar|The character with this code.|65.toChar()   // 'A'
+Int.abs|The number without its minus sign.|(-5).abs()   // 5
+Int.sign|-1, 0 or 1.|(-5).sign()   // -1
+Int.isEven|Can it be divided by 2?|4.isEven()   // true
+Int.isOdd|Is there a rest when it is divided by 2?|7.isOdd()   // true
+Int.pow|Multiplies the number by itself a number of times.|2.pow(10)   // 1024
+Int.MAX|The largest Int.|var smallest = Int.MAX
+Int.MIN|The smallest Int.|var largest = Int.MIN
+Float.toInt|The whole part; what is behind the point is cut off.|3.9.toInt()   // 3
+Float.abs|The number without its minus sign.|(-2.5).abs()   // 2.5
+Float.sign|-1.0, 0.0 or 1.0.|(-2.5).sign()   // -1.0
+Float.roundToInt|The nearest whole number.|3.6.roundToInt()   // 4
+Float.pow|This number to the power of another.|2.0.pow(0.5)   // 1.414...
+Float.sqrt|The square root.|9.0.sqrt()   // 3.0
+Float.floor|Rounds down.|3.7.floor()   // 3.0
+Float.ceil|Rounds up.|3.2.ceil()   // 4.0
+Float.round|Rounds to the nearest whole number, still as a Float.|3.5.round()   // 4.0
+Float.sin|Sine of an angle in radians.|(Float.PI / 2).sin()   // 1.0
+Float.cos|Cosine of an angle in radians.|0.0.cos()   // 1.0
+Float.tan|Tangent of an angle in radians.|0.5.tan()
+Float.asin|The angle that has this sine.|1.0.asin()
+Float.acos|The angle that has this cosine.|1.0.acos()   // 0.0
+Float.atan|The angle that has this tangent.|1.0.atan()
+Float.atan2|The angle of the point (x, y), written as `y.atan2(x)`.|1.0.atan2(1.0)
+Float.ln|The natural logarithm.|Float.E.ln()   // 1.0
+Float.log10|How often to multiply 10 to get this.|1000.0.log10()   // 3.0
+Float.log2|How often to multiply 2 to get this.|8.0.log2()   // 3.0
+Float.exp|`e` to the power of this number.|1.0.exp()   // 2.718...
+Float.isNaN|Is this the result of an impossible sum, such as 0.0 / 0.0?|(0.0 / 0.0).isNaN()   // true
+Float.format|Text with a fixed number of decimals.|3.14159.format(2)   // "3.14"
+Float.PI|The number pi, 3.14159...|val area = Float.PI * r * r
+Float.E|The number e, 2.71828...|Float.E.ln()   // 1.0
+Float.INFINITY|Larger than every other number.|var best = Float.INFINITY
+Char.isDigit|Is it one of 0 to 9?|'7'.isDigit()   // true
+Char.isLetter|Is it a letter?|'a'.isLetter()   // true
+Char.isWhitespace|Is it a space, a tab or a new line?|' '.isWhitespace()   // true
+Char.isUppercase|Is it a capital letter?|'A'.isUppercase()   // true
+Char.isLowercase|Is it a small letter?|'a'.isLowercase()   // true
+Char.isLetterOrDigit|Is it a letter or a digit?|'_'.isLetterOrDigit()   // false
+Char.uppercase|The capital letter.|'a'.uppercase()   // 'A'
+Char.lowercase|The small letter.|'A'.lowercase()   // 'a'
+Char.code|The number of this character.|'A'.code   // 65
+Char.digit|The value of a digit, or `null` for anything else.|'7'.digit()   // 7
+Range.toList|All numbers of the range in a list.|(1..4).toList()   // [1, 2, 3, 4]
+Range.size|How many numbers it has.|(1..10).size   // 10
+Range.sum|All numbers added up.|(1..10).sum()   // 55
+Range.isEmpty|Does it have no numbers at all?|(5..1).isEmpty()   // true
+String.size|How many characters it has.|"hello".size   // 5
+String.isEmpty|Is there nothing in it?|"".isEmpty()   // true
+String.isNotEmpty|Is there something in it?|"a".isNotEmpty()   // true
+String.isBlank|Is it empty, or only spaces?|"  ".isBlank()   // true
+String.isNotBlank|Does it have more than spaces?|name.isNotBlank()
+String.contains|Is this text somewhere in it?|"chocolate".contains("cola")   // true
+String.startsWith|Does it begin with this?|"hello".startsWith("he")   // true
+String.endsWith|Does it end with this?|"photo.png".endsWith(".png")   // true
+String.indexOf|Where this text first appears, or `null`. The first character is number 0.|"banana".indexOf("n")   // 2
+String.lastIndexOf|Where this text last appears, or `null`.|"banana".lastIndexOf("n")   // 4
+String.first|The first character, or `null` if there is none.|"hello".first()   // 'h'
+String.last|The last character, or `null` if there is none.|"hello".last()   // 'o'
+String.take|The first few characters.|"hello".take(2)   // "he"
+String.drop|Everything but the first few characters.|"hello".drop(2)   // "llo"
+String.split|The pieces between a separator.|"a,b,c".split(",")   // ["a", "b", "c"]
+String.lines|The lines of the text.|text.lines().size
+String.words|The pieces between spaces.|"to be or not".words()   // ["to", "be", "or", "not"]
+String.chars|All characters in a list.|"abc".chars()   // ['a', 'b', 'c']
+String.trim|The text without spaces at both ends.|"  hi ".trim()   // "hi"
+String.trimStart|The text without spaces at the start.|"  hi".trimStart()   // "hi"
+String.trimEnd|The text without spaces at the end.|"hi  ".trimEnd()   // "hi"
+String.removePrefix|Without this at the start, if it was there.|"v1.2".removePrefix("v")   // "1.2"
+String.removeSuffix|Without this at the end, if it was there.|"a.txt".removeSuffix(".txt")   // "a"
+String.uppercase|The text in capitals.|"hi".uppercase()   // "HI"
+String.lowercase|The text in small letters.|"HI".lowercase()   // "hi"
+String.replace|Replaces every place where a text appears.|"a-b-c".replace("-", " ")   // "a b c"
+String.repeat|The text a number of times.|"ha".repeat(3)   // "hahaha"
+String.reversed|The text backwards.|"abc".reversed()   // "cba"
+String.padStart|Makes the text at least this wide by adding spaces in front.|"7".padStart(3, "0")   // "007"
+String.padEnd|Makes the text at least this wide by adding spaces behind it.|name.padEnd(10)
+String.toInt|The whole number that is written here, or `null` if it is not one.|"42".toInt() ?: 0
+String.toFloat|The number that is written here, or `null` if it is not one.|"3.5".toFloat()   // 3.5
+List.size|How many items there are.|[4, 5, 6].size   // 3
+List.isEmpty|Are there no items?|if (todo.isEmpty()) println("done!")
+List.isNotEmpty|Is there at least one item?|if (todo.isNotEmpty()) println(todo[0])
+List.add|Puts an item at the end.|names.add("Ann")
+List.addAll|Puts all items of another list at the end.|names.addAll(["Bo", "Cy"])
+List.insert|Puts an item at a position; the rest moves up.|names.insert(0, "first")
+List.removeAt|Takes out the item at a position and gives it back.|val gone = names.removeAt(0)
+List.removeFirst|Takes out the first item, or gives `null` if there is none.|val next = queue.removeFirst()
+List.removeLast|Takes out the last item, or gives `null` if there is none.|val top = stack.removeLast()
+List.remove|Removes the first item equal to this one. Tells whether there was one.|names.remove("Bo")
+List.clear|Removes all items.|names.clear()
+List.swap|Lets two positions change places.|cards.swap(0, 3)
+List.reverse|Turns the list around in place.|names.reverse()
+List.shuffle|Puts the items in a random order.|cards.shuffle()
+List.sort|Puts the list itself in order, smallest first.|scores.sort()
+List.sortDescending|Puts the list itself in order, largest first.|scores.sortDescending()
+List.sorted|A new list in order, smallest first.|[3, 1, 2].sorted()   // [1, 2, 3]
+List.sortedDescending|A new list in order, largest first.|[3, 1, 2].sortedDescending()   // [3, 2, 1]
+List.max|The largest item, or `null` for an empty list.|[3, 9, 4].max()   // 9
+List.min|The smallest item, or `null` for an empty list.|[3, 9, 4].min()   // 3
+List.contains|Is this item in the list? Also written `item in list`.|names.contains("Ann")
+List.indexOf|The position of an item, or `null`.|["a", "b"].indexOf("b")   // 1
+List.lastIndexOf|The last position of an item, or `null`.|[1, 2, 1].lastIndexOf(1)   // 2
+List.indices|All positions, for a loop.|for (i in names.indices) println("$i: ${names[i]}")
+List.lastIndex|The position of the last item.|names[names.lastIndex]
+List.random|Any item, or `null` for an empty list.|val card = deck.random()
+List.shuffled|A new list in a random order.|val deck = cards.shuffled()
+List.get|The item at a position, or `null` if there is no such position.|names.get(99)   // null
+List.first|The first item, or `null`.|[4, 5].first()   // 4
+List.last|The last item, or `null`.|[4, 5].last()   // 5
+List.take|A new list with the first few items.|[1, 2, 3].take(2)   // [1, 2]
+List.drop|A new list without the first few items.|[1, 2, 3].drop(1)   // [2, 3]
+List.takeLast|A new list with the last few items.|[1, 2, 3].takeLast(2)   // [2, 3]
+List.dropLast|A new list without the last few items.|[1, 2, 3].dropLast(1)   // [1, 2]
+List.reversed|A new list, backwards.|[1, 2, 3].reversed()   // [3, 2, 1]
+List.withIndex|Every item with its position in front.|for ((i, name) in names.withIndex()) println("$i $name")
+List.zip|Pairs the items of two lists.|["a", "b"].zip([1, 2])   // [("a", 1), ("b", 2)]
+List.chunked|Cuts the list into pieces of this size.|[1, 2, 3, 4, 5].chunked(2)   // [[1, 2], [3, 4], [5]]
+List.windowed|Every row of this many neighbors.|[1, 2, 3].windowed(2)   // [[1, 2], [2, 3]]
+List.flatten|One list out of a list of lists.|[[1], [2, 3]].flatten()   // [1, 2, 3]
+List.filterNotNull|A new list without the `null`s.|[1, null, 3].filterNotNull()   // [1, 3]
+List.toSet|A set, where every value appears once.|[1, 1, 2].toSet()
+List.distinct|A new list without repeated values.|[1, 1, 2].distinct()   // [1, 2]
+List.joinToString|One text out of all items.|[1, 2, 3].joinToString(" + ")   // "1 + 2 + 3"
+List.sum|All items added up.|[1, 2, 3].sum()   // 6
+List.average|The average.|[1, 2, 6].average()   // 3.0
+List.toMap|A map out of a list of pairs.|[("a", 1), ("b", 2)].toMap()
+List.map|A new list where every item is changed.|[1, 2, 3].map { it * 2 }   // [2, 4, 6]
+List.mapIndexed|Like `map`, with the position as well.|names.mapIndexed { i, name -> "$i. $name" }
+List.mapNotNull|Like `map`, but leaves out every `null`.|["1", "x"].mapNotNull { it.toInt() }   // [1]
+List.filter|A new list with the items for which this is true.|[1, 2, 3, 4].filter { it > 2 }   // [3, 4]
+List.filterNot|A new list without the items for which this is true.|names.filterNot { it.isEmpty() }
+List.filterIndexed|Like `filter`, with the position as well.|items.filterIndexed { i, item -> i.isEven() }
+List.forEach|Does something with every item.|names.forEach { println(it) }
+List.forEachIndexed|Does something with every item and its position.|names.forEachIndexed { i, name -> println("$i $name") }
+List.any|Is it true for at least one item?|[1, 2, 3].any { it > 2 }   // true
+List.all|Is it true for every item?|[1, 2, 3].all { it > 0 }   // true
+List.none|Is it true for no item?|[1, 2, 3].none { it > 5 }   // true
+List.find|The first item for which this is true, or `null`.|[1, 2, 3].find { it > 1 }   // 2
+List.findLast|The last item for which this is true, or `null`.|[1, 2, 3].findLast { it > 1 }   // 3
+List.count|For how many items is it true?|[1, 2, 3].count { it > 1 }   // 2
+List.sumOf|Works out a number for every item and adds them up.|cart.sumOf { it.price }
+List.fold|Goes through the list with a running total.|[1, 2, 3].fold(10) { total, x -> total + x }   // 16
+List.reduce|Like `fold`, starting with the first item. `null` for an empty list.|[2, 3, 4].reduce { a, b -> a * b }   // 24
+List.flatMap|Makes a list from every item and joins them all.|["ab", "c"].flatMap { it.chars() }   // ['a', 'b', 'c']
+List.groupBy|A map from a key to all items that have it.|words.groupBy { it.size }
+List.sortedBy|A new list, in the order of something about each item.|people.sortedBy { it.age }
+List.sortedByDescending|Like `sortedBy`, largest first.|people.sortedByDescending { it.score }
+List.sortBy|Puts the list itself in the order of something about each item.|people.sortBy { it.name }
+List.sortByDescending|Like `sortBy`, largest first.|people.sortByDescending { it.score }
+List.maxBy|The item that has the most of something, or `null`.|people.maxBy { it.age }
+List.minBy|The item that has the least of something, or `null`.|people.minBy { it.age }
+List.maxOf|The largest result, or `null`.|words.maxOf { it.size }
+List.minOf|The smallest result, or `null`.|words.minOf { it.size }
+List.associateWith|A map from each item to something about it.|words.associateWith { it.size }
+List.associateBy|A map from something about each item to the item.|people.associateBy { it.name }
+List.associate|A map from pairs made out of the items.|people.associate { (it.name, it.age) }
+List.mapValues|A new map with the same keys and changed values.|ages.mapValues { name, age -> age + 1 }
+List.partition|Two lists: where it is true, and where it is not.|val (small, big) = numbers.partition { it < 10 }
+List.takeWhile|Items from the start, for as long as it is true.|[1, 2, 9, 1].takeWhile { it < 5 }   // [1, 2]
+List.dropWhile|Leaves out items from the start for as long as it is true.|[1, 2, 9, 1].dropWhile { it < 5 }   // [9, 1]
+List.distinctBy|Keeps only the first item for every different result.|people.distinctBy { it.name }
+List.indexOfFirst|The position of the first item for which this is true, or `null`.|names.indexOfFirst { it == "Bo" }
+List.removeIf|Removes every item for which this is true.|enemies.removeIf { it.health <= 0 }
+Map.size|How many keys it has.|ages.size
+Map.isEmpty|Is there nothing in it?|ages.isEmpty()
+Map.isNotEmpty|Is there something in it?|ages.isNotEmpty()
+Map.get|The value for a key, or `null`. Usually written `map[key]`.|ages["Ann"] ?: 0
+Map.containsKey|Is there a value for this key? Also written `key in map`.|if ("Ann" in ages) println("found")
+Map.remove|Removes a key and gives back its value, or `null`.|ages.remove("Ann")
+Map.clear|Removes everything.|ages.clear()
+Map.addAll|Takes over everything from another map.|ages.addAll(["Cy": 7])
+Map.keys|All keys in a list.|for (name in ages.keys) println(name)
+Map.values|All values in a list.|ages.values.sum()
+Map.toList|All keys with their values, as pairs.|ages.toList().sortedBy { it.1 }
+Set.size|How many different values it has.|seen.size
+Set.isEmpty|Is there nothing in it?|seen.isEmpty()
+Set.isNotEmpty|Is there something in it?|seen.isNotEmpty()
+Set.add|Adds a value. Tells whether it is new.|if (seen.add(x)) println("first time")
+Set.addAll|Adds everything from another set.|seen.addAll(others)
+Set.remove|Removes a value. Tells whether it was there.|seen.remove(x)
+Set.contains|Is this value in it? Also written `value in set`.|if (x in seen) println("again")
+Set.clear|Removes everything.|seen.clear()
+Set.toList|The values in a list.|seen.toList().sorted()
+Set.union|Everything that is in one of the two.|a.union(b)
+Set.intersect|What is in both.|a.intersect(b)
+Set.minus|What is in this one but not in the other.|a.minus(b)
+Shared.get|A copy of the value as it is now.|println(score.get())
+Shared.set|Puts a new value in place.|score.set(0)
+Task.wait|Waits until the work is done and gives its result.|val answer = task.wait()
+Channel.send|Sends a value to whoever receives.|numbers.send(42)
+Channel.receive|Waits for the next value. It is `null` when the channel is closed and empty.|while (true) { val n = numbers.receive() ?: break; println(n) }
+Channel.close|Says that nothing more will come.|numbers.close()
+type.Int|A whole number, from about -9 to 9 quintillion.|val age: Int = 9
+type.Float|A number with a decimal point.|val price: Float = 2.50
+type.Bool|Either `true` or `false`.|val ready: Bool = true
+type.Char|One character, in single quotes.|val grade: Char = 'A'
+type.String|A piece of text, in double quotes. `$name` puts a value in it.|val greeting: String = "Hi $name"
+type.Unit|What a function gives back when it gives nothing back.|fun hello(): Unit { println("hi") }
+type.Nothing|For functions that never come back, such as `panic`.|fun stop(): Nothing = panic("stop")
+type.Range|Whole numbers from one to another, such as `1..10`.|val week: Range = 1..7
+type.List|An ordered list of values.|val names: List<String> = ["Ann", "Bo"]
+type.Set|A collection where every value appears once.|val seen = Set<Int>()
+type.Map|Values that are found by a key.|val ages: Map<String, Int> = ["Ann": 9]
+type.Shared|A value that several places can hold and change.|val score: Shared<Int> = Shared(0)
+type.Task|Work that runs at the same time.|val t: Task<Int> = spawn { 6 * 7 }
+type.Channel|Sends values between tasks.|val c = Channel<String>()
+word.fun|Makes a function: a piece of code with a name.|fun double(x: Int): Int = x * 2
+word.val|Gives a name to a value that never changes.|val name = "Ann"
+word.var|Makes a variable: a named value that can change.|var score = 0\nscore += 10
+word.class|Describes a kind of object: what it knows and what it can do.|class Dog(name: String) {\n    fun bark() { println("$name: woof!") }\n}
+word.data class|A class that is mostly data. Two with the same values are equal, and it has `copy`.|data class Point(x: Int, y: Int)
+word.abstract class|A class that is only there for other classes to build on.|abstract class Shape { abstract fun area(): Float }
+word.sealed class|A class whose children are all in this file, so `when` can cover every one.|sealed class Result
+word.sealed interface|An interface whose classes are all in this file, so `when` can cover every one.|sealed interface Shape
+word.enum|A type with a fixed number of cases.|enum Color { Red, Green, Blue }
+word.interface|A promise: every class that takes it has these functions.|interface Flyer { fun fly(): String }
+word.object|A class that there is exactly one of.|object Config { val volume = 7 }
+word.typealias|Another name for a type.|typealias Grid = List<List<Int>>
+word.import|Uses what another file of this project declares, or a library.|import animals
+word.private|Only for this class, or only for this file.|private var secret = 42
+word.protected|Only for this class and the classes built on it.|protected fun grow() { }
+word.static|Belongs to the class itself, not to its objects.|static fun origin(): Point = Point(0, 0)
+word.override|Replaces a function of the parent class or fills in one of an interface.|override fun sound(): String = "woof"
+word.abstract|Has no body here: every child class must write it.|abstract fun sound(): String
+word.final|Cannot be replaced by a child class.|final fun id(): Int = 7
+word.mut|May change the thing it is given, or the object it belongs to.|mut fun grow() { age += 1 }
+word.mut fun|A function that changes its own object.|mut fun grow() { age += 1 }
+word.own|Takes the value for good; the caller gives it away.|fun keep(own list: List<Int>) { ... }
+word.own fun|A function that uses up its own object.|own fun finish(): String = text
+word.init|Runs when an object is made.|init {\n    println("a new dog!")\n}
+word.constructor|Another way to make an object.|constructor(size: Int) : this(size, size)
+word.infix fun|A function that goes between two values.|infix fun Int.plus2(o: Int): Int = this + o + 2
+word.test|A test. Run all of them with the green arrow or `xoco test`.|test "adding works" {\n    assert(1 + 1 == 2)\n}
+word.if|Does something only when a condition is true. It can also give a value.|val word = if (n == 1) "item" else "items"
+word.else|What to do in all other cases.|if (ok) println("yes") else println("no")
+word.when|Chooses between several cases. It must cover all of them.|when (color) {\n    Red -> "stop"\n    else -> "go"\n}
+word.for|Does something for every item.|for (i in 1..3) println(i)
+word.while|Goes on for as long as a condition is true.|while (lives > 0) play()
+word.do|Like `while`, but looks at the condition afterwards.|do { roll() } while (dice != 6)
+word.return|Leaves the function, with its result.|return total
+word.break|Leaves the loop.|if (found) break
+word.continue|Goes on with the next round of the loop.|if (x < 0) continue
+word.throw|Reports a problem to the caller. The function says `throws` in its first line.|throw "the file is empty"
+word.try|Runs code that can fail; `catch` deals with the problem.|try {\n    println(try readFile("a.txt"))\n} catch (e) {\n    println("sorry: $e")\n}
+word.true|Yes.|val ready = true
+word.false|No.|var done = false
+word.null|No value. Only types with a `?` can be `null`.|var winner: String? = null
+word.this|The object that this function belongs to.|return this
+word.super|The parent class's version of a function.|super.eat(food)
+word.in|Is it one of these? Also used in `for`.|if (x in 1..10) println("small")
+word.is|Is it of this class?|if (pet is Dog) pet.bark()
+word.async fun|Starts at once and works beside the rest of the program. It gives a `Task`; `await` waits for what it finds.|async fun load(url: String): Int = url.size\nval size = await load("a.txt")
+word.await|Waits until a `Task` is done and gives its result.|val page = await load("a.txt")
+word.yield|Hands out one value and goes on when the next one is wanted. The function gives a `Channel`.|fun evens(): Channel<Int> {\n    var n = 0\n    while (true) {\n        yield n\n        n += 2\n    }\n}
+word.inner class|A class inside another one that sees the object it was made from. It keeps a copy of it.|class House(name: String) {\n    inner class Room(size: Int) {\n        fun about(): String = "$size m2 in $name"\n    }\n}
+word.val by lazy|A value that is worked out the first time somebody asks for it, and then kept.|val total: Int by lazy { items.sum() }
+word.object :|An object without a class name, made on the spot from an interface or a class.|val s = object : Shape { override fun area(): Float = 1.0 }
+word.native class|A class that is written in Rust, C or C++. See the guide about libraries.|native class Counter() {\n    mut fun add(n: Int)\n}
+word.native fun|A function that is written in Rust, C or C++. See the guide about libraries.|native fun twice(n: Int): Int

@@ -1,0 +1,25 @@
+[package]
+name = "xoco-ide"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+repository = "https://github.com/Samy109/xoco-ide"
+description = "The Xoco IDE"
+
+[dependencies]
+xoco = { git = "https://github.com/Samy109/xoco", tag = "v0.1.0" }
+serde_json = { version = "1", features = ["preserve_order"] }
+anthropic = "0.5.0"
+tokio = { version = "1.55.0", features = ["rt-multi-thread"] }
+
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
+tao = "0.34"
+wry = "0.53"
+
+[build-dependencies]
+winresource = "0.1.34"
+
+[profile.dev]
+opt-level = 0
+debug = false
