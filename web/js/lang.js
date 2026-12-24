@@ -11,7 +11,7 @@ const R = a => new monaco.Range(a[0], a[1], a[2], a[3]);
 
 // ---- words and colors ----
 const keywords = "fun val var class enum interface if else when for while in return break continue true false null this throw throws try catch mut own static private import is".split(" ");
-const soft = "abstract sealed final open override protected data object super init constructor finally do infix typealias get set field test by as inner async await yield native lazy".split(" ");
+const soft = "abstract sealed final open override protected data object super init constructor finally do infix typealias get set field test by as inner async await yield native lazy public void boolean int long double float char".split(" ");
 monaco.languages.register({ id: L, extensions: [".xoco"] });
 monaco.languages.setLanguageConfiguration(L, {
   comments: { lineComment: "//", blockComment: ["/*", "*/"] }, brackets: [["{", "}"], ["[", "]"], ["(", ")"]],

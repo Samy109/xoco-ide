@@ -260,6 +260,12 @@ word.override|Replaces a function of the parent class or fills in one of an inte
 word.abstract|Has no body here: every child class must write it.|abstract fun sound(): String
 word.final|Cannot be replaced by a child class.|final fun id(): Int = 7
 word.mut|May change the thing it is given, or the object it belongs to.|mut fun grow() { age += 1 }
+word.mut void|A function that changes its own object and gives nothing back.|mut void grow() {\n    this.age += 1;\n}
+word.void|A function that gives nothing back, written as in Java.|void greet(String name) {\n    println("Hello, " + name);\n}
+word.boolean|Yes or no: another name for `Bool`.|boolean done = false;
+word.int|A whole number: another name for `Int`.|int lives = 3;
+word.double|A number with a decimal point: another name for `Float`.|double price = 2.5;
+word.public|Everybody may use it. That is always so without `private`, so you can leave it out.|public void play() { }
 word.mut fun|A function that changes its own object.|mut fun grow() { age += 1 }
 word.own|Takes the value for good; the caller gives it away.|fun keep(own list: List<Int>) { ... }
 word.own fun|A function that uses up its own object.|own fun finish(): String = text

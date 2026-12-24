@@ -237,10 +237,15 @@ impl App {
                     if let Some(j) = (i.saturating_sub(3)..i).rev().find(|j| toks[*j].tok == Tok::Kw("val")) {
                         add(format!("Make `{name}` a `var`"), vec![ed(toks[j].span.lo as usize, toks[j].span.hi as usize, "var")], true, true);
                     }
-                    add(format!("Make `{name}` a `var`"), vec![ed(at.lo as usize, at.lo as usize, "var ")], true, true);
-                    add(format!("Let the function change `{name}` for its caller"), vec![ed(at.lo as usize, at.lo as usize, "mut ")], true, false);
+                    // A function is not a value.
+                    if toks.get(i + 1).is_none_or(|x| x.tok != Tok::Sym("(")) {
+                        add(format!("Make `{name}` a `var`"), vec![ed(at.lo as usize, at.lo as usize, "var ")], true, true);
+                        add(format!("Let the function change `{name}` for its caller"), vec![ed(at.lo as usize, at.lo as usize, "mut ")], true, false);
+                    }
                     if let Some(s) = decl_start(at.lo as usize) {
-                        let fun = t[s..].find("fun").map_or(s, |k| s + k);
+                        // In front of `fun`, or of the type in `void grow()`.
+                        let skip = |x: &Tok| matches!(x, Tok::Kw("private" | "static")) || matches!(x, Tok::Ident(w) if ["public", "protected", "override", "abstract", "final", "infix", "native", "async"].contains(&w.as_str()));
+                        let fun = toks.iter().find(|x| x.span.lo as usize >= s && !skip(&x.tok)).map_or(s, |x| x.span.lo as usize);
                         add("Mark the function with `mut`".into(), vec![ed(fun, fun, "mut ")], true, true);
                     }
                 }

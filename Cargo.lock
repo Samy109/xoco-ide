@@ -3880,7 +3880,7 @@ dependencies = [
 [[package]]
 name = "xoco"
 version = "0.1.0"
-source = "git+https://github.com/Samy109/xoco?tag=v0.1.0#e41102c4107e0f091906332984d450686710240f"
+source = "git+https://github.com/Samy109/xoco?tag=v0.1.0#dec7e3ee3f131aca0ed4628b38870bec6143c56d"
 
 [[package]]
 name = "xoco-ide"
