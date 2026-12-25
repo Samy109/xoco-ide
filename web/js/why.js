@@ -47,6 +47,7 @@ export const why = {
   "infinite-type": ["A type inside itself", "The type of this value would have to contain itself, for ever. Usually a list is put into itself.", null, null],
   "inner-function": ["A function in a function", "Write this function outside, next to the other one, or give a lambda a name: `val double = { n: Int -> n * 2 }`.", null, `function main() {\n    val double = { n: Int -> n * 2 }\n    println(double(4))\n}`],
   "type-arguments": ["Which types go in it?", "Some types have to know what is in them, such as `List<Int>`. This one gets too many, or too few.", `val m: Map<Int> = [:]\nprintln(m.size)`, `val m: Map<String, Int> = [:]\nprintln(m.size)`],
+  "format": ["This pattern is not known", "`%d` stands for a whole number, `%s` for anything, and `%.2f` for a number with two digits behind the point. A pattern like `%5d` makes it at least 5 wide.", `println(String.format("%,d", 1500))`, `println(String.format("%d", 1500))`],
   "divide-by-zero": ["Dividing by zero", "Nobody can divide by zero, so the program would stop here.", `println(5 / 0)`, `println(5 / 2)`],
   "unused": ["Nobody uses this", "You made it, but nothing looks at it. Maybe you forgot something. If not, take it away, or write `_` as its name.", `val a = 1\nprintln("hi")`, `println("hi")`],
   "unused-value": ["The answer gets lost", "This line works out a value, and then does nothing with it. Did you want to print it, or keep it?", `val n = 4\nn * 2`, `val n = 4\nprintln(n * 2)`],

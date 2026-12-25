@@ -649,6 +649,118 @@ test "square" {
     assert(!Rectangle(3, 4).isSquare(), "3 by 4 is not a square")
 }` }, `\`int area() { return width * height; }\``),
 
+
+L(F, "java-class", "A class as in Java", `You can also write a whole class the way Java does it. The fields stand inside, and a constructor gives them their values. \`new\` makes an object.
+
+\`\`\`xoco
+class Dog {
+    private String name;
+    private int age;
+
+    public Dog(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    public Dog(String name) {
+        this(name, 1);
+    }
+
+    public void show() {
+        println("$name is $age");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Dog rex = new Dog("Rex", 4);
+        rex.show();
+        new Dog("Bo").show();
+    }
+}
+\`\`\`
+
+\`this.name\` is the field, and \`name\` alone is what the constructor was given. The second constructor calls the first one with \`this(...)\`. The short way, \`class Dog(String name, int age)\`, makes the same thing.
+
+**Your turn:** give \`Box\` a constructor for its width and height, and a second one for a square box, which takes one number.`,
+`class Box {
+    private int width;
+    private int height;
+
+    public int area() {
+        return width * height;
+    }
+}
+
+void main() {
+    println(new Box(2, 3).area());
+    println(new Box(4).area());
+}
+`, `class Box {
+    private int width;
+    private int height;
+
+    public Box(int width, int height) {
+        this.width = width;
+        this.height = height;
+    }
+
+    public Box(int side) {
+        this(side, side);
+    }
+
+    public int area() {
+        return width * height;
+    }
+}
+
+void main() {
+    println(new Box(2, 3).area());
+    println(new Box(4).area());
+}
+`, { out: "6\n16" }, "The second constructor is `public Box(int side) { this(side, side); }`."),
+
+L(F, "switch", "Switch", `\`switch\` is Java's word for \`when\`. Each \`case\` is one possible value, and \`default\` is for all the others. With \`->\` only that one case runs.
+
+\`\`\`xoco
+String kind(int day) {
+    return switch (day) {
+        case 6, 7 -> "weekend";
+        default -> "school day";
+    };
+}
+
+void main() {
+    println(kind(6));
+    switch (kind(2)) {
+        case "weekend" -> println("Sleep in!");
+        default -> println("Get up!");
+    }
+}
+\`\`\`
+
+The old form with \`case 1:\` works too. There every case needs a \`break\` at its end, or the next one runs as well.
+
+**Your turn:** write \`int legs(String animal)\`: a bird has 2 legs, a dog and a cat have 4, a spider has 8, and all others 0.`,
+`void main() {
+}
+`, `int legs(String animal) {
+    return switch (animal) {
+        case "bird" -> 2;
+        case "dog", "cat" -> 4;
+        case "spider" -> 8;
+        default -> 0;
+    };
+}
+
+void main() {
+    println(legs("cat"));
+}
+`, { tests: `test "bird" { assert(legs("bird") == 2, "a bird has 2") }
+test "dog and cat" { assert(legs("dog") == 4 && legs("cat") == 4, "a dog and a cat have 4") }
+test "spider" { assert(legs("spider") == 8, "a spider has 8") }
+test "others" { assert(legs("fish") == 0, "all others have 0") }`, must: [[/switch\s*\(/, "Use `switch` here."]] }, "Two values can share a case: `case \"dog\", \"cat\" -> 4;`"),
+
 L(F, "mutate", "Objects that change", `A field that can change is a \`var\`. A function that changes its object says so: \`mutate function\`. So you see at once what a call can do.
 
 \`\`\`xoco

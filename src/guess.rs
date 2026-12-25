@@ -77,7 +77,7 @@ pub fn rest(app: &App, rel: &str, t: &str, at: usize, so_far: &str) -> Res<Optio
         tries.extend(vars.iter().take(1).map(|o| if o.ty == "String" { format!("{})", o.label) } else { format!("\"{}: ${}\")", o.label, o.label) }));
     } else if so_far == "while (" {
         tries.extend(vars.iter().find(|o| o.ty == "Int").map(|o| format!("{} > 0) {{", o.label)));
-    } else if so_far == "when (" {
+    } else if matches!(so_far, "when (" | "switch (") {
         tries.extend(vars.first().map(|o| format!("{}) {{", o.label)));
     } else if so_far == "if (" || so_far.ends_with("else if (") {
         tries.extend(vars.iter().take(3).filter_map(|o| match o.ty.as_str() {

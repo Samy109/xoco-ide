@@ -58,7 +58,9 @@ impl<'a> Lines<'a> {
 
 /// What stands above something. A field between the `( )` of a class does not take the words about the class.
 fn above(t: &str, lo: usize, field: bool) -> String {
-    let line = &t[t[..lo].rfind('\n').map_or(0, |i| i + 1)..lo];
+    // While something is half typed, places near the end can lie behind it.
+    let Some(before) = t.get(..lo) else { return String::new() };
+    let line = &before[before.rfind('\n').map_or(0, |i| i + 1)..];
     if field && line.contains("class ") { String::new() } else { ide::doc_above(t, lo) }
 }
 
@@ -617,7 +619,9 @@ impl App {
         let Some((lo, hi, arg)) = ide::call_around(&t, at) else { return Ok(Value::Null) };
         let f = self.fresh(&rel, Some(at), &HashMap::new())?;
         // The marker stands behind the name, so nothing before it has moved.
-        let Some((_, s)) = f.names(1).into_iter().rfind(|(s, _)| s.lo as usize == lo && s.hi as usize == hi) else {
+        let here = |s: &Span| s.file == 1 && s.lo as usize == lo && s.hi as usize == hi;
+        let up = f.cx.marks.iter().flat_map(|m| &m.ups).find(|x| here(&x.0)).map(|x| (x.0, Sym::Adt(x.1)));
+        let Some((_, s)) = up.or_else(|| f.names(1).into_iter().rfind(|x| here(&x.0))) else {
             // Built-in operations and lambdas.
             return Ok(Value::Null);
         };
@@ -634,7 +638,13 @@ impl App {
                 let all = f.cx.alternatives(*i, None);
                 if all.is_empty() { vec![of(*i)] } else { all.into_iter().map(of).collect() }
             }
-            Sym::Adt(i) => vec![show(&p.adts[*i].name, p.adts[*i].params.iter().map(|x| f.param(x).trim_start_matches("own ").to_string()).collect(), String::new(), self.doc_of(&f, &s, Span::default()))],
+            Sym::Adt(i) => {
+                let make = |ps: &[xoco::hir::ParamDef]| show(&p.adts[*i].name, ps.iter().map(|x| f.param(x).trim_start_matches("own ").to_string()).collect(), String::new(), self.doc_of(&f, &s, Span::default()));
+                let others = p.fns.iter().filter(|d| d.owner == xoco::hir::Owner::Adt(*i) && xoco::check::base(&d.name) == "$new");
+                let mut all: Vec<Value> = [make(&p.adts[*i].params)].into_iter().chain(others.map(|d| make(&d.params))).collect();
+                all.dedup();
+                all
+            }
             Sym::Variant(i, v) => vec![show(&f.name(&s), p.adts[*i].variants[*v].fields.iter().map(|x| format!("{}: {}", x.name, f.show(&x.ty))).collect(), String::new(), String::new())],
             Sym::Local(i) => match &p.locals[*i].ty {
                 xoco::hir::Ty::Fn(ps, r) => vec![show(&f.name(&s), ps.iter().map(|t| f.show(t)).collect(), f.show(r), String::new())],
@@ -686,15 +696,31 @@ impl App {
         }
         let mut code = t.clone();
         code.replace_range(at..end, "");
-        let f = self.fresh(&rel, Some(at), &HashMap::from([(rel.clone(), code)]))?;
+        // At the start of a line in a `switch`, look at what could stand behind `case `.
+        let mut look = at;
+        if place == Place::Switch(false) {
+            code.replace_range(start..at, "case ");
+            look = start + 5;
+        }
+        let f = self.fresh(&rel, Some(look), &HashMap::from([(rel.clone(), code)]))?;
         let mut o = f.cx.marks.as_ref().and_then(|m| m.offers.clone()).unwrap_or_default();
+        if prev == "new" {
+            words.clear();
+            o.items.retain(|x| x.kind == "class");
+        } else if o.kind == "types" && matches!(prev, "extends" | "implements") {
+            o.items.retain(|x| x.kind == if prev == "extends" && !before.contains("interface ") { "class" } else { "interface" });
+        }
         if t[..start].ends_with('.') && !t[..start].ends_with("..") {
             words.clear();
             if o.kind != "members" {
                 o = Offers::default();
             }
         }
-        if matches!(o.kind, "types" | "cases" | "members") {
+        let switch = place == Place::Switch(false);
+        if o.kind == "cases" && (switch || before.trim_start().starts_with("case ")) {
+            as_cases(&mut o, switch);
+            words.retain(|w| switch && w["label"] != "case");
+        } else if matches!(o.kind, "types" | "cases" | "members") {
             words.clear();
         }
         // Names from files that are not imported yet.
@@ -969,16 +995,34 @@ fn word(label: &str, doc: &str, insert: &str, score: i32) -> Value {
     json!({ "label": label, "kind": "keyword", "detail": "", "type": "", "insert": if insert.is_empty() { label } else { insert }, "key": format!("word.{label}"), "score": score, "doc": if doc.is_empty() { crate::help::find(&format!("word.{label}")).unwrap_or_default() } else { doc.into() } })
 }
 
+/// The cases of a `when`, written for a `switch`.
+fn as_cases(o: &mut Offers, whole: bool) {
+    o.items.retain(|x| x.label != "else");
+    for x in &mut o.items {
+        if let Some(n) = x.label.strip_prefix("is ").map(String::from) {
+            let low = n.chars().next().map_or(String::new(), |c| c.to_lowercase().collect());
+            (x.insert, x.label) = (format!("{n} ${{1:{low}}} -> $0"), n);
+        } else if !x.insert.contains("->") {
+            x.insert += " -> $0";
+        }
+        if whole {
+            (x.insert, x.label) = (format!("case {}", x.insert), format!("case {}", x.label));
+        }
+    }
+}
+
 fn keywords(place: Place, before: &str) -> Vec<Value> {
     let list: &[(&str, &str, i32)] = match place {
-        Place::Top => &[("function", "function ", 60), ("class", "class ", 58), ("val", "val ", 62), ("var", "var ", 55), ("import", "import ", 50), ("interface", "interface ", 45), ("enum", "enum ", 46), ("object", "object ", 40), ("data class", "data class ", 47), ("abstract class", "abstract class ", 40), ("sealed class", "sealed class ", 35), ("sealed interface", "sealed interface ", 35), ("typealias", "typealias ", 25), ("private", "private ", 35), ("async function", "async function ", 30), ("native class", "native class ", 8), ("native function", "native function ", 8), ("infix function", "infix function ", 15), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("test", "test \"$1\" {\n    $0\n}", 44), ("if", "if ($1) {\n    $0\n}", 50), ("for", "for ($1 in $2) {\n    $0\n}", 50), ("while", "while ($1) {\n    $0\n}", 45), ("when", "when ($1) {\n    $0\n}", 45), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 30)],
+        Place::Top => &[("function", "function ", 60), ("class", "class ", 58), ("val", "val ", 62), ("var", "var ", 55), ("import", "import ", 50), ("interface", "interface ", 45), ("enum", "enum ", 46), ("object", "object ", 40), ("data class", "data class ", 47), ("abstract class", "abstract class ", 40), ("sealed class", "sealed class ", 35), ("sealed interface", "sealed interface ", 35), ("typealias", "typealias ", 25), ("private", "private ", 35), ("async function", "async function ", 30), ("native class", "native class ", 8), ("native function", "native function ", 8), ("infix function", "infix function ", 15), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("record", "record ", 22), ("test", "test \"$1\" {\n    $0\n}", 44), ("if", "if ($1) {\n    $0\n}", 50), ("for", "for ($1 in $2) {\n    $0\n}", 50), ("while", "while ($1) {\n    $0\n}", 45), ("when", "when ($1) {\n    $0\n}", 45), ("switch", "switch ($1) {\n    case $0\n}", 36), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 30)],
         Place::Body(k) => match k {
             "interface" => &[("function", "function ", 60), ("val", "val ", 50), ("mutate function", "mutate function ", 45), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mutate void", "mutate void ", 31), ("static", "static ", 20)],
-            _ => &[("function", "function ", 60), ("override", "override ", 58), ("val", "val ", 57), ("var", "var ", 56), ("private", "private ", 50), ("mutate function", "mutate function ", 52), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mutate void", "mutate void ", 31), ("public", "public ", 10), ("own function", "own function ", 12), ("protected", "protected ", 30), ("static", "static ", 40), ("abstract", "abstract ", 30), ("final", "final ", 12), ("init", "init {\n    $0\n}", 35), ("init throws", "init throws $1 {\n    $0\n}", 9), ("late var", "late var $1: $0", 14), ("constructor", "constructor($1) : this($0)", 25), ("class", "class ", 20), ("inner class", "inner class ", 18), ("enum", "enum ", 20), ("async function", "async function ", 18), ("val by lazy", "val $1: $2 by lazy { $0 }", 16)],
+            _ => &[("function", "function ", 60), ("override", "override ", 58), ("val", "val ", 57), ("var", "var ", 56), ("private", "private ", 50), ("mutate function", "mutate function ", 52), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mutate void", "mutate void ", 31), ("public", "public ", 10), ("own function", "own function ", 12), ("protected", "protected ", 30), ("static", "static ", 40), ("abstract", "abstract ", 30), ("final", "final ", 12), ("init", "init {\n    $0\n}", 35), ("init throws", "init throws $1 {\n    $0\n}", 9), ("late var", "late var $1: $0", 14), ("constructor", "constructor($1) : this($0)", 25), ("class", "class ", 20), ("record", "record ", 12), ("inner class", "inner class ", 18), ("enum", "enum ", 20), ("async function", "async function ", 18), ("val by lazy", "val $1: $2 by lazy { $0 }", 16)],
         },
-        Place::Statement => &[("val", "val ", 62), ("var", "var ", 60), ("if", "if ($1) {\n    $0\n}", 61), ("for", "for ($1 in $2) {\n    $0\n}", 59), ("while", "while ($1) {\n    $0\n}", 55), ("when", "when ($1) {\n    $0\n}", 56), ("return", "return ", 58), ("break", "break", 40), ("continue", "continue", 40), ("throw", "throw ", 40), ("yield", "yield ", 24), ("int", "int ", 20), ("boolean", "boolean ", 20), ("double", "double ", 19), ("await", "await ", 26), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 42), ("do", "do {\n    $0\n} while ($1)", 25), ("function", "function ", 25), ("true", "true", 12), ("false", "false", 12), ("null", "null", 12)],
+        Place::Statement => &[("val", "val ", 62), ("var", "var ", 60), ("if", "if ($1) {\n    $0\n}", 61), ("for", "for ($1 in $2) {\n    $0\n}", 59), ("while", "while ($1) {\n    $0\n}", 55), ("when", "when ($1) {\n    $0\n}", 56), ("switch", "switch ($1) {\n    case $0\n}", 46), ("return", "return ", 58), ("break", "break", 40), ("continue", "continue", 40), ("throw", "throw ", 40), ("yield", "yield ", 24), ("int", "int ", 20), ("boolean", "boolean ", 20), ("double", "double ", 19), ("await", "await ", 26), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 42), ("do", "do {\n    $0\n} while ($1)", 25), ("function", "function ", 25), ("true", "true", 12), ("false", "false", 12), ("null", "null", 12)],
         Place::Case => &[("else", "else -> $0", 50), ("is", "is ", 40), ("in", "in ", 40), ("null", "null -> $0", 25)],
-        _ => &[("if", "if ($1) $2 else $0", 42), ("when", "when ($1) {\n    $0\n}", 41), ("true", "true", 40), ("false", "false", 40), ("null", "null", 38), ("try", "try ", 30), ("in", "in ", 20), ("is", "is ", 20), ("as", "as ", 18), ("own", "own ", 15), ("mutate", "mutate ", 15), ("else", "else ", 35), ("await", "await ", 30), ("object :", "object : $1 {\n    $0\n}", 12)],
+        Place::Switch(false) => &[("case", "case ", 60), ("default", "default -> $0", 50)],
+        Place::Switch(true) => &[("case", "case ", 50), ("default", "default:\n    $0", 45), ("break", "break;", 60), ("return", "return ", 40), ("if", "if ($1) {\n    $0\n}", 40), ("for", "for ($1 in $2) {\n    $0\n}", 35), ("val", "val ", 35), ("var", "var ", 34)],
+        _ => &[("if", "if ($1) $2 else $0", 42), ("when", "when ($1) {\n    $0\n}", 41), ("switch", "switch ($1) {\n    case $0\n}", 30), ("new", "new ", 28), ("instanceof", "instanceof ", 14), ("true", "true", 40), ("false", "false", 40), ("null", "null", 38), ("try", "try ", 30), ("in", "in ", 20), ("is", "is ", 20), ("as", "as ", 18), ("own", "own ", 15), ("mutate", "mutate ", 15), ("else", "else ", 35), ("await", "await ", 30), ("object :", "object : $1 {\n    $0\n}", 12)],
     };
     // After `private ` a class body goes on with `function`, `val`, ...
     let said: Vec<&str> = before.split_whitespace().collect();

@@ -182,7 +182,7 @@ gone: **File menu › Local history** and **Bring back a deleted file**.
 
 ## Learn
 
-The Learn window has a course with 43 lessons. Each ends with an exercise that checks itself, and
+The Learn window has a course with 45 lessons. Each ends with an exercise that checks itself, and
 gives a hint or the answer if you ask. Next to it are the guide of the language, examples to copy,
 and everything that is built in.
 
@@ -195,7 +195,7 @@ you turn that off, and it only gets to files inside the project. Every change ca
 Pick who answers in **Settings › AI assistant**:
 
 - **Ollama** runs models on this computer. It is free, and nothing leaves the computer. You need
-  [Ollama](https://ollama.com) and a model that can use tools, or the Xoco tutor (see below).
+  [Ollama](https://ollama.com) and a model that can use tools.
 - **Claude** from Anthropic. This costs money per use. You need an account at the Claude Console
   and a key from there, typed in the settings. Your question, the open file and what the assistant
   reads are sent to Anthropic. The usual model, Claude Opus 5.6, needs an account that lets
@@ -205,8 +205,8 @@ Pick who answers in **Settings › AI assistant**:
 `xoco-tutor`. It answers questions, explains mistakes and shows examples. It does not change your
 files. Before you get to use a program from it, the compiler looks at it: if there is a mistake, the
 tutor sees the message and tries again, up to two times. If it still is not right, the IDE says so.
-A program that compiles can still do the wrong thing, so run it and look. The model is still being
-trained and is not part of the download yet; the IDE is ready for it.
+A program that compiles can still do the wrong thing, so run it and look. The model is private and not
+part of the download. Any other Ollama model that can use tools works as the assistant.
 
 *Suggest code with AI while typing* is off until you turn it on.
 

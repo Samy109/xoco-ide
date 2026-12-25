@@ -286,6 +286,14 @@ word.test|A test. Run all of them with the green arrow or `xoco test`.|test "add
 word.if|Does something only when a condition is true. It can also give a value.|val word = if (n == 1) "item" else "items"
 word.else|What to do in all other cases.|if (ok) println("yes") else println("no")
 word.when|Chooses between several cases. It must cover all of them.|when (color) {\n    Red -> "stop"\n    else -> "go"\n}
+word.switch|Chooses between several cases, as in Java. It is another way to write `when`.|switch (color) {\n    case RED -> "stop";\n    default -> "go";\n}
+word.case|One value of a `switch`, or several with commas between them.|case 6, 7 -> "weekend";
+word.default|What a `switch` does with every other value.|default -> "school day";
+word.new|Makes an object, as in Java. It can be left out.|val rex = new Dog("Rex")
+word.record|A class that is mostly data, as in Java. The same as a `data class`.|record Point(int x, int y) {}
+word.extends|Names the parent class, as in Java. The same as `: Animal(...)`.|class Dog extends Animal { }
+word.implements|Names the interfaces of a class, as in Java.|class Dog implements Pet { }
+word.instanceof|Asks what kind of thing a value is, and can give it a name.|if (pet instanceof Dog d) d.bark()
 word.for|Does something for every item.|for (i in 1..3) println(i)
 word.while|Goes on for as long as a condition is true.|while (lives > 0) play()
 word.do|Like `while`, but looks at the condition afterwards.|do { roll() } while (dice != 6)
