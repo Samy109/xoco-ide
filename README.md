@@ -10,7 +10,7 @@ program to write, run, test, debug and learn it.
 - **Debugger:** breakpoints with conditions, stepping, variables, working out values
 - **Tests, Git, local history, a terminal**, and search over everything with Shift twice
 - **Libraries** from crates.io, folders, Git and C headers with one click
-- **Learning:** a course of 34 lessons that check themselves, the guide, and mistakes explained
+- **Learning:** a course of 43 lessons that check themselves, the guide, and mistakes explained
 - **An assistant** that works with Ollama on your computer or with Claude, if you turn it on
 - **Plugins** in JavaScript, and themes
 

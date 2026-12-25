@@ -20,6 +20,24 @@ struct Fix {
     best: bool,
 }
 
+/// Where the type starts that stands in front of a name, as in `List<int> ages`.
+fn type_before(toks: &[Token], name: usize) -> Option<usize> {
+    let (mut at, mut deep) = (name, 0);
+    while at > 0 {
+        match &toks[at - 1].tok {
+            Tok::Sym(">" | ")" | "]") => deep += 1,
+            Tok::Sym(">>") => deep += 2,
+            Tok::Sym("<" | "(" | "[") if deep > 0 => deep -= 1,
+            Tok::Sym("?" | ".") => {}
+            Tok::Sym("," | "->") if deep > 0 => {}
+            Tok::Ident(w) if w != "final" && (deep > 0 || at == name || !matches!(toks[at].tok, Tok::Ident(_))) => {}
+            _ => break,
+        }
+        at -= 1;
+    }
+    Some(at).filter(|s| *s < name)
+}
+
 fn is_name(s: &str) -> bool {
     matches!(lexer::lex(s, 1).as_deref(), Ok([Token { tok: Tok::Ident(n), .. }, _]) if n == s)
 }
@@ -140,6 +158,10 @@ impl App {
                 }
                 if x.test && !f.mended {
                     let g = self.after(rel, &x.edits)?;
+                    // A sign in the wrong place hides all other mistakes: that is not a repair.
+                    if g.mended || g.diags.iter().any(|e| e.code == "syntax") {
+                        continue;
+                    }
                     let gone = if d.sev == Severity::Error { Self::errors(&g) < old } else { Self::errors(&g) <= old && g.diags.len() < f.diags.len() };
                     if !gone && !(Self::errors(&g) == old && old > 0 && g.diags.iter().all(|e| e.msg != d.msg)) {
                         continue;
@@ -154,7 +176,7 @@ impl App {
                 out.push(json!({ "title": x.title, "edits": self.edits_json(&x.edits)?, "kind": "quickfix", "best": x.best, "code": d.code, "msg": d.msg }));
             }
             // The same small thing everywhere in the file.
-            if matches!(d.code, "unused" | "needless-var" | "needless-null-check" | "needless-try" | "needs-mut" | "needs-own" | "needs-override") {
+            if matches!(d.code, "unused" | "needless-var" | "needless-null-check" | "needless-try" | "needs-mutate" | "needs-own" | "needs-override") {
                 let all: Vec<&Diag> = f.diags.iter().chain(&extra).filter(|o| o.span.file == 1 && o.code == d.code).collect();
                 if all.len() > 1 {
                     let mut edits: Vec<Edit> = vec![];
@@ -237,28 +259,39 @@ impl App {
                     if let Some(j) = (i.saturating_sub(3)..i).rev().find(|j| toks[*j].tok == Tok::Kw("val")) {
                         add(format!("Make `{name}` a `var`"), vec![ed(toks[j].span.lo as usize, toks[j].span.hi as usize, "var")], true, true);
                     }
+                    // `int age`: the word goes in front of the type, or takes the place of `final`.
+                    if let Some(s) = type_before(toks, i) {
+                        let front = toks[s].span.lo as usize;
+                        if help.contains("`mutate ") {
+                            add(format!("Let the function change `{name}` for its caller"), vec![ed(front, front, "mutate ")], true, false);
+                        } else {
+                            let last = s.checked_sub(1).filter(|j| toks[*j].tok == Tok::Ident("final".into())).map(|j| toks[j].span.lo as usize);
+                            add(format!("Let `{name}` change"), vec![ed(last.unwrap_or(front), front, if last.is_some() { "" } else { "var " })], true, true);
+                        }
+                        continue;
+                    }
                     // A function is not a value.
                     if toks.get(i + 1).is_none_or(|x| x.tok != Tok::Sym("(")) {
                         add(format!("Make `{name}` a `var`"), vec![ed(at.lo as usize, at.lo as usize, "var ")], true, true);
-                        add(format!("Let the function change `{name}` for its caller"), vec![ed(at.lo as usize, at.lo as usize, "mut ")], true, false);
+                        add(format!("Let the function change `{name}` for its caller"), vec![ed(at.lo as usize, at.lo as usize, "mutate ")], true, false);
                     }
                     if let Some(s) = decl_start(at.lo as usize) {
                         // In front of `fun`, or of the type in `void grow()`.
                         let skip = |x: &Tok| matches!(x, Tok::Kw("private" | "static")) || matches!(x, Tok::Ident(w) if ["public", "protected", "override", "abstract", "final", "infix", "native", "async"].contains(&w.as_str()));
                         let fun = toks.iter().find(|x| x.span.lo as usize >= s && !skip(&x.tok)).map_or(s, |x| x.span.lo as usize);
-                        add("Mark the function with `mut`".into(), vec![ed(fun, fun, "mut ")], true, true);
+                        add("Mark the function with `mutate`".into(), vec![ed(fun, fun, "mutate ")], true, true);
                     }
                 }
-                add("Loop with `mut`".into(), tok_at(lo).and_then(|i| toks[..i].iter().rposition(|t| t.tok == Tok::Kw("for"))).map(|j| toks[j + 2].span.lo as usize).map(|p| vec![ed(p, p, "mut ")]).unwrap_or_default(), true, true);
+                add("Loop with `mutate`".into(), tok_at(lo).and_then(|i| toks[..i].iter().rposition(|t| t.tok == Tok::Kw("for"))).map(|j| toks[j + 2].span.lo as usize).map(|p| vec![ed(p, p, "mutate ")]).unwrap_or_default(), true, true);
             }
-            "needs-mut" => add("Write `mut` in front".into(), vec![ed(lo, lo, "mut ")], true, true),
+            "needs-mutate" => add("Write `mutate` in front".into(), vec![ed(lo, lo, "mutate ")], true, true),
             "needs-own" => {
                 add("Give it away with `own`".into(), vec![ed(lo, lo, "own ")], true, true);
                 add("Pass a copy with `.clone()`".into(), vec![ed(hi, hi, ".clone()")], true, false);
             }
             "needless-mode" => {
                 let w = if help.contains("write `own`") { "own " } else { "" };
-                for m in ["mut ", "own "] {
+                for m in ["mutate ", "own "] {
                     if here.starts_with(m) {
                         add(if w.is_empty() { format!("Remove `{}`", m.trim()) } else { "Write `own` instead".into() }, vec![ed(lo, lo + m.len(), w)], true, true);
                     } else if t[..lo].ends_with(m) {
@@ -336,22 +369,25 @@ impl App {
                         let close = toks[o..].iter().position(|x| { match x.tok { Tok::Sym("{") => deep += 1, Tok::Sym("}") => deep -= 1, _ => {} } deep == 0 }).map(|k| toks[o + k].span.lo as usize);
                         if let Some(c) = close {
                             let pad = indent_at(t, lo) + "    ";
-                            let at = if t[..c].trim_end().ends_with('{') { c } else { line_start(t, c) };
-                            let first = if at == c { nl.to_string() } else { String::new() };
+                            // All on one line, as in `when (l) { Red -> "stop" }`.
+                            let one = !t[..c].trim_end().ends_with('{') && !t[line_start(t, c)..c].trim().is_empty();
+                            let at = if one { t[..c].trim_end().len() } else if t[..c].trim_end().ends_with('{') { c } else { line_start(t, c) };
+                            let first = if at == c && !one { nl.to_string() } else { String::new() };
                             let ty = tok_at(lo).and_then(|_| f.type_at(1, d.span.lo, d.span.hi)).map(|x| f.show(x.1)).unwrap_or_default();
                             let body = if ty.is_empty() || ty == "Unit" || ty == "_" { "{ }".to_string() } else { start_value(&ty) };
+                            let case = |m: &str| if one { format!(", {m} -> {body}") } else { format!("{pad}{m} -> {body}{nl}") };
                             let mut lines = String::new();
                             let mut miss = ticks(&d.msg).get(1).map(|s| s.to_string());
                             for _ in 0..40 {
-                                let Some(m) = miss.take().filter(|m| !lines.contains(&format!("{pad}{m} ->"))) else { break };
-                                lines += &format!("{pad}{m} -> {body}{nl}");
+                                let Some(m) = miss.take().filter(|m| !lines.contains(&case(m))) else { break };
+                                lines += &case(&m);
                                 let g = self.after(rel, &[ed(at, at, &format!("{first}{lines}"))])?;
                                 miss = g.diags.iter().find(|e| e.code == "missing-case" && e.span.lo == d.span.lo).and_then(|e| ticks(&e.msg).get(1).map(|s| s.to_string()));
                             }
                             if !lines.is_empty() {
                                 add("Add the missing cases".into(), vec![ed(at, at, &format!("{first}{lines}"))], true, true);
                             }
-                            add("Add an `else`".into(), vec![ed(at, at, &format!("{first}{pad}else -> {body}{nl}"))], true, false);
+                            add("Add an `else`".into(), vec![ed(at, at, &format!("{first}{}", case("else")))], true, false);
                         }
                     }
                 }
@@ -457,7 +493,7 @@ impl App {
                             let (s, e) = ide::extent(&ot, &otoks, Span { file: 1, ..ad.span });
                             let pad = indent_at(&ot, s);
                             let (code, what) = match &call {
-                                Some((args, _, _)) => (format!("fun {name}({}) {{{nl}{pad}        {nl}{pad}    }}", self.params_for(f, t, args)), "function"),
+                                Some((args, _, _)) => (format!("function {name}({}) {{{nl}{pad}        {nl}{pad}    }}", self.params_for(f, t, args)), "function"),
                                 None => (format!("var {name}: Int = 0"), "property"),
                             };
                             let edit = match ot[..e].ends_with('}') && ot[s..e].contains('{') {
@@ -562,7 +598,7 @@ impl App {
         if let Some((args, _, _)) = &call {
             let ret = toks.iter().position(|x| x.span.lo as usize == lo).and_then(|i| i.checked_sub(1)).map(|i| &toks[i].tok).is_some_and(|x| matches!(x, Tok::Sym("=" | "(" | "+" | "-" | "*" | "," | "==" | "<" | ">") | Tok::Kw("return")));
             let body = if ret { format!(": Int {{{nl}    return 0{nl}}}") } else { format!(" {{{nl}    {nl}}}") };
-            add(format!("Make a function `{name}`"), vec![ed(end, format!("{nl}{nl}fun {name}({}){body}", self.params_for(f, t, args)))]);
+            add(format!("Make a function `{name}`"), vec![ed(end, format!("{nl}{nl}function {name}({}){body}", self.params_for(f, t, args)))]);
         } else {
             let s = line_start(t, lo);
             let pad = indent_at(t, lo);
@@ -731,7 +767,7 @@ impl App {
         if let Some((_, _)) = name.as_ref().filter(|(at, s)| matches!(s, Sym::Fn(_) | Sym::Adt(_) | Sym::Variant(..)) && toks.get(toks.partition_point(|x| x.span.lo <= at.lo)).is_some_and(|x| x.tok == Tok::Sym("("))) {
             let at = name.as_ref().unwrap().0;
             if let Some((args, open, close)) = args_after(toks, at.lo) {
-                let known: Vec<Edit> = f.cx.marks.iter().flat_map(|m| &m.args).filter(|(s, _)| s.file == 1 && args.iter().any(|a| a.0 == s.lo as usize || t[a.0..].starts_with("mut ") || t[a.0..].starts_with("own ")) && s.lo as usize >= open && (s.hi as usize) <= close).map(|(s, n)| ed(args.iter().rfind(|a| a.0 <= s.lo as usize).map_or(s.lo as usize, |a| a.0), args.iter().rfind(|a| a.0 <= s.lo as usize).map_or(s.lo as usize, |a| a.0), &format!("{n} = "))).collect();
+                let known: Vec<Edit> = f.cx.marks.iter().flat_map(|m| &m.args).filter(|(s, _)| s.file == 1 && args.iter().any(|a| a.0 == s.lo as usize || (t[a.0..].starts_with("mut ") || t[a.0..].starts_with("mutate ")) || t[a.0..].starts_with("own ")) && s.lo as usize >= open && (s.hi as usize) <= close).map(|(s, n)| ed(args.iter().rfind(|a| a.0 <= s.lo as usize).map_or(s.lo as usize, |a| a.0), args.iter().rfind(|a| a.0 <= s.lo as usize).map_or(s.lo as usize, |a| a.0), &format!("{n} = "))).collect();
                 let mut one: Vec<Edit> = vec![];
                 known.into_iter().for_each(|e| if !one.iter().any(|o| o.lo == e.lo) { one.push(e) });
                 if !one.is_empty() && one.len() == args.len() {
@@ -758,6 +794,10 @@ impl App {
         let Some((old, kind, uses)) = self.uses_of(rel, at)? else { return Err("There is no name here to change.".into()) };
         if kind == "builtin" {
             return Err(format!("`{old}` belongs to the language, so it keeps its name."));
+        }
+        let f = self.look(rel)?;
+        if f.at(1, at as u32).and_then(|x| f.def(&x.1)).is_some_and(|d| self.rel_of(&f, d.file).starts_with(crate::lang::OWN_AT)) {
+            return Err(format!("`{old}` comes with Xoco, so it keeps its name."));
         }
         if kind == "namespace" {
             return Err("This is the name of a file. Rename it in the project tree.".into());
@@ -935,7 +975,7 @@ impl App {
                             }
                             let mut v = body.clone();
                             for (x, y, j) in holes.iter().rev() {
-                                let mut arg = text[args[*j].0..args[*j].1].trim_start_matches("mut ").trim_start_matches("own ").to_string();
+                                let mut arg = text[args[*j].0..args[*j].1].trim_start_matches("mut ").trim_start_matches("mutate ").trim_start_matches("own ").to_string();
                                 if let Some(r) = arg.strip_prefix(&format!("{} = ", d.params[*j].name)) { arg = r.into() }
                                 let templ = v[..*x].ends_with('$');
                                 v.replace_range(*x..*y, &if templ { if is_name(&arg) { arg } else { format!("{{{arg}}}") } } else { wrap(&arg) });
@@ -986,7 +1026,7 @@ impl App {
             }
             "signature" => {
                 let Some((_, s)) = f.at(1, lo as u32) else { return Err("Put the cursor on a function first.".into()) };
-                let def = f.def(&s).ok_or("This is built in.")?;
+                let def = f.def(&s).filter(|d| !self.rel_of(&f, d.file).starts_with(crate::lang::OWN_AT)).ok_or("This is built in.")?;
                 let new = a["params"].as_array().ok_or("missing `params`")?;
                 let uses = self.uses_of(rel, lo)?.map_or(vec![], |x| x.2);
                 let old = args_after(&toks, def.lo).ok_or("This has no parameters.")?.0.len();
@@ -1139,7 +1179,7 @@ impl App {
         let base = Self::errors(f);
         // Read-only first; then what has to change or be kept, until the compiler agrees.
         let mut modes: Vec<&str> = vec![""; need.len()];
-        let mut mode = if member { vec!["", "mut "] } else { vec![""] };
+        let mut mode = if member { vec!["", "mutate "] } else { vec![""] };
         let mut last: Vec<Edit> = vec![];
         let mut good = false;
         'all: for fm in mode.drain(..) {
@@ -1152,11 +1192,11 @@ impl App {
                     let fails = toks.iter().any(|x| inside(&x.span) && x.tok == Tok::Kw("throw"));
                     let throws = match around { Sym::Fn(i) if fails || body.contains("try ") => f.p().fns[i].throws.as_ref().map_or(String::new(), |t| format!(" throws {}", f.show(t))), _ => String::new() };
                     let code = if value.is_some() {
-                        format!("{pad}{fm}fun {name}({}){r}{throws} = {body}", ps.join(", "))
+                        format!("{pad}{fm}function {name}({}){r}{throws} = {body}", ps.join(", "))
                     } else {
                         let lines: Vec<String> = body.lines().enumerate().map(|(i, l)| { let l = if i == 0 { l } else { l.strip_prefix(old_pad.as_str()).unwrap_or(l.trim_start()) }; if l.trim().is_empty() { String::new() } else { format!("{pad}    {}", l.trim_end()) } }).collect();
                         let tail = tail.as_ref().map_or(String::new(), |x| format!("{pad}    return {x}{nl}"));
-                        format!("{pad}{fm}fun {name}({}){r}{throws} {{{nl}{}{nl}{tail}{pad}}}", ps.join(", "), lines.join(nl))
+                        format!("{pad}{fm}function {name}({}){r}{throws} {{{nl}{}{nl}{tail}{pad}}}", ps.join(", "), lines.join(nl))
                     };
                     let tr = if throws.is_empty() { "" } else { "try " };
                     let call = match &tail {
@@ -1178,7 +1218,7 @@ impl App {
                     for (i, l) in need.iter().enumerate() {
                         let n = &f.p().locals[*l].name;
                         if d.msg.contains(&format!("`{n}`")) || d.msg.contains(&format!("`{n}.")) || d.msg.contains(&format!("`{n}[")) {
-                            let next = match (d.code, modes[i]) { ("not-changeable", "") => "mut ", ("borrowed" | "needs-own" | "use-after-move", "") => "own ", _ => continue };
+                            let next = match (d.code, modes[i]) { ("not-changeable", "") => "mutate ", ("borrowed" | "needs-own" | "use-after-move", "") => "own ", _ => continue };
                             modes[i] = next;
                             moved = true;
                         }
@@ -1227,17 +1267,17 @@ impl App {
                 Ok(())
             };
             if !fields.is_empty() && !has("toString") {
-                put("`toString` with all values".into(), format!("fun toString(): String = \"{}({})\"", d.name, fields.iter().map(|x| format!("{}=${}", x.name, x.name)).collect::<Vec<_>>().join(", ")))?;
+                put("`toString` with all values".into(), format!("function toString(): String = \"{}({})\"", d.name, fields.iter().map(|x| format!("{}=${}", x.name, x.name)).collect::<Vec<_>>().join(", ")))?;
             }
             if !has("compareTo") && !d.is_enum {
                 for x in fields.iter().filter(|x| matches!(x.ty, Ty::Int | Ty::Float | Ty::Str)).take(4) {
-                    put(format!("Order by `{}` (`compareTo`)", x.name), format!("fun compareTo(other: {}): Int {{\n    if ({0} == other.{0}) return 0\n    return if ({0} < other.{0}) -1 else 1\n}}", d.name).replace("{0}", &x.name))?;
+                    put(format!("Order by `{}` (`compareTo`)", x.name), format!("function compareTo(other: {}): Int {{\n    if ({0} == other.{0}) return 0\n    return if ({0} < other.{0}) -1 else 1\n}}", d.name).replace("{0}", &x.name))?;
                 }
             }
             for x in fields.iter().filter(|x| x.mutable && x.from == a) {
                 let cap = { let mut c = x.name.chars(); c.next().unwrap().to_uppercase().collect::<String>() + c.as_str() };
                 if !has(&format!("change{cap}")) {
-                    put(format!("A function that changes `{}`", x.name), format!("mut fun change{cap}(value: {}) {{\n    {} = value\n}}", f.show(&x.ty), x.name))?;
+                    put(format!("A function that changes `{}`", x.name), format!("mutate function change{cap}(value: {}) {{\n    {} = value\n}}", f.show(&x.ty), x.name))?;
                 }
             }
             if !d.data && !d.is_enum && !d.is_abstract && !d.object && d.parent.is_none() && !p.extended(a) {

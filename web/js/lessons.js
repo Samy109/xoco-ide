@@ -83,16 +83,16 @@ if (age < 4) {
 Compare with \`==\` (the same), \`!=\` (different), \`<\`, \`>\`, \`<=\` and \`>=\`. \`&&\` means "and", \`||\` means "or".
 
 **Your turn:** print \`warm\` when the temperature is above 20, \`cold\` when it is below 10, and \`fine\` for everything else.`,
-`fun feel(degrees: Int) {
+`function feel(degrees: Int) {
     println("fine")
 }
 
-fun main() {
+function main() {
     feel(25)
     feel(15)
     feel(3)
 }
-`, `fun feel(degrees: Int) {
+`, `function feel(degrees: Int) {
     if (degrees > 20) {
         println("warm")
     } else if (degrees < 10) {
@@ -102,7 +102,7 @@ fun main() {
     }
 }
 
-fun main() {
+function main() {
     feel(25)
     feel(15)
     feel(3)
@@ -124,20 +124,20 @@ println(medal)
 \`7..9\` means from 7 up to and including 9. \`when\` has to have an answer for everything: that is why there is an \`else\`.
 
 **Your turn:** finish \`dayKind\`. Days 1 to 5 are \`"school"\`, 6 and 7 are \`"weekend"\`, anything else is \`"what?"\`.`,
-`fun dayKind(day: Int): String = when (day) {
+`function dayKind(day: Int): String = when (day) {
     else -> "what?"
 }
 
-fun main() {
+function main() {
     println(dayKind(6))
 }
-`, `fun dayKind(day: Int): String = when (day) {
+`, `function dayKind(day: Int): String = when (day) {
     1..5 -> "school"
     6, 7 -> "weekend"
     else -> "what?"
 }
 
-fun main() {
+function main() {
     println(dayKind(6))
 }
 `, { tests: `test "school days" { assert(dayKind(1) == "school" && dayKind(5) == "school", "days 1 and 5 are school days") }
@@ -185,6 +185,33 @@ while (money >= 30) {
 println("$weeks weeks, $money left")
 `, { out: "3 weeks, 10 left", must: [[/while|for|repeat/, "Use a loop."]] }, "Go on as long as `money >= 30`."),
 
+L(B, "steps", "Count your own way", `\`i++\` adds one to a number, and \`i--\` takes one away. The longer \`for\` has three parts: where it starts, how long it goes on, and what happens after each round.
+
+\`\`\`xoco
+for (int i = 10; i > 0; i -= 3) {
+    print("$i ")
+}
+println("go!")
+\`\`\`
+
+As part of a longer line, \`i++\` gives the old number and \`++i\` the new one:
+
+\`\`\`xoco
+var n = 5
+println(n++)   // 5
+println(n)     // 6
+println(++n)   // 7
+\`\`\`
+
+**Your turn:** two rockets start at 0 and 20 and fly towards each other, one step at a time. Print the place of both in each round, such as \`0 20\`, for as long as the first is below the second by at least 16. The loop can carry two variables: \`int a = 0, b = 20\`.`,
+`for (int a = 0, b = 20; b - a >= 16; a++) {
+    println("$a $b")
+}
+`, `for (int a = 0, b = 20; b - a >= 16; a++, b--) {
+    println("$a $b")
+}
+`, { out: "0 20\n1 19\n2 18" }, `Two things happen after each round. Write a comma between them: \`a++, b--\`.`),
+
 L(B, "fizz", "Fizz buzz", `\`%\` gives what is left after dividing: \`7 % 3\` is 1. If nothing is left, a number can be divided.
 
 \`\`\`xoco
@@ -213,11 +240,11 @@ for (i in 1..6) {
 L(C, "fun", "Your first function", `A function is a piece of program with a name. It takes values, and can give one back with \`return\`.
 
 \`\`\`xoco
-fun add(a: Int, b: Int): Int {
+function add(a: Int, b: Int): Int {
     return a + b
 }
 
-fun main() {
+function main() {
     println(add(2, 3))
 }
 \`\`\`
@@ -227,14 +254,14 @@ Behind each name stands its type. The type after the \`)\` is what comes back. O
 **Your turn:** write a function \`area\` that takes a \`width\` and a \`height\`, both \`Int\`, and gives back the area.`,
 `// write area here
 
-fun main() {
+function main() {
     println("Now press Check")
 }
-`, `fun area(width: Int, height: Int): Int {
+`, `function area(width: Int, height: Int): Int {
     return width * height
 }
 
-fun main() {
+function main() {
     println(area(3, 4))
 }
 `, { tests: `test "3 by 4" { assert(area(3, 4) == 12, "area(3, 4) has to be 12") }
@@ -243,21 +270,21 @@ test "nothing" { assert(area(0, 9) == 0, "area(0, 9) has to be 0") }` }, "It loo
 L(C, "short", "Short functions", `If a function only works out one value, \`=\` is enough. A parameter can have a usual value, and you may name the values that you give.
 
 \`\`\`xoco
-fun greet(name: String, word: String = "Hello") = "$word, $name!"
+function greet(name: String, word: String = "Hello") = "$word, $name!"
 
-fun main() {
+function main() {
     println(greet("Bob"))
     println(greet("Bob", word = "Bye"))
 }
 \`\`\`
 
 **Your turn:** write \`price(tickets, each)\`. It gives the total, both are \`Int\`, and a ticket usually costs 12.`,
-`fun main() {
+`function main() {
     // println(price(2))
 }
-`, `fun price(tickets: Int, each: Int = 12): Int = tickets * each
+`, `function price(tickets: Int, each: Int = 12): Int = tickets * each
 
-fun main() {
+function main() {
     println(price(2))
 }
 `, { tests: `test "the usual price" { assert(price(2) == 24, "two tickets are 24") }
@@ -275,17 +302,17 @@ for (c in t) print("$c.")
 \`\`\`
 
 **Your turn:** write \`isPalindrome(word)\`: is a word the same backwards? Capital letters do not count, so \`Anna\` is one too.`,
-`fun isPalindrome(word: String): Bool = false
+`function isPalindrome(word: String): Bool = false
 
-fun main() {
+function main() {
     println(isPalindrome("Anna"))
 }
-`, `fun isPalindrome(word: String): Bool {
+`, `function isPalindrome(word: String): Bool {
     val w = word.lowercase()
     return w == w.reversed()
 }
 
-fun main() {
+function main() {
     println(isPalindrome("Anna"))
 }
 `, { tests: `test "Anna" { assert(isPalindrome("Anna"), "Anna is the same backwards") }
@@ -302,16 +329,16 @@ for (a in animals) println(a)
 \`\`\`
 
 **Your turn:** write \`longest(words)\`, which gives the longest word of a list. The list is never empty.`,
-`fun longest(words: List<String>): String {
+`function longest(words: List<String>): String {
     var best = ""
     // look at every word
     return best
 }
 
-fun main() {
+function main() {
     println(longest(["fig", "banana", "pear"]))
 }
-`, `fun longest(words: List<String>): String {
+`, `function longest(words: List<String>): String {
     var best = ""
     for (w in words) {
         if (w.size > best.size) best = w
@@ -319,7 +346,7 @@ fun main() {
     return best
 }
 
-fun main() {
+function main() {
     println(longest(["fig", "banana", "pear"]))
 }
 `, { tests: `test "in the middle" { assert(longest(["fig", "banana", "pear"]) == "banana", "the longest is banana") }
@@ -336,22 +363,51 @@ println(["pear", "fig"].sortedBy { it.size })
 \`\`\`
 
 **Your turn:** \`shout(words)\` gives back only the words of more than 3 letters, in capitals.`,
-`fun shout(words: List<String>): List<String> {
+`function shout(words: List<String>): List<String> {
     return []
 }
 
-fun main() {
+function main() {
     println(shout(["hey", "hello", "you", "there"]))
 }
-`, `fun shout(words: List<String>): List<String> {
+`, `function shout(words: List<String>): List<String> {
     return words.filter { it.size > 3 }.map { it.uppercase() }
 }
 
-fun main() {
+function main() {
     println(shout(["hey", "hello", "you", "there"]))
 }
 `, { tests: `test "long words, in capitals" { assert(shout(["hey", "hello", "you", "there"]) == ["HELLO", "THERE"], "it should be HELLO and THERE") }
 test "no words" { assert(shout(["a"]).isEmpty(), "short words are left out") }` }, "First `filter`, then `map`, one behind the other."),
+
+L(D, "sort", "Sort your own way", `\`sorted()\` puts numbers and words in order. \`sortedBy\` says what to look at. \`sortedWith\` gets two items and answers with a number: below zero if the first comes first, above zero if the second does.
+
+\`\`\`xoco
+val words = ["pear", "fig", "banana"]
+println(words.sorted())
+println(words.sortedBy { it.size })
+println(words.sortedWith { a, b -> b.size - a.size })
+\`\`\`
+
+If a function does exactly what you need, \`::\` hands it over by its name:
+
+\`\`\`xoco
+println(["a", "b"].map(String::uppercase))
+\`\`\`
+
+**Your turn:** write \`ranking\`, which gives the scores from high to low.`,
+`function ranking(scores: List<Int>): List<Int> = scores.sorted()
+
+function main() {
+    println(ranking([30, 50, 40]))
+}
+`, `function ranking(scores: List<Int>): List<Int> = scores.sortedWith { a, b -> b - a }
+
+function main() {
+    println(ranking([30, 50, 40]))
+}
+`, { tests: `test "from high to low" { assert(ranking([30, 50, 40]) == [50, 40, 30], "30, 50, 40 should become 50, 40, 30") }
+test "nothing" { assert(ranking([]) == [], "an empty list stays empty") }` }, `\`scores.sortedWith { a, b -> b - a }\``),
 
 L(D, "build", "Build a list in one line", `You can write how a list is made, the way it is done in Python:
 
@@ -362,14 +418,14 @@ println([(x, y) for x in 1..2 for y in 1..2])
 \`\`\`
 
 **Your turn:** \`dividers(n)\` gives all numbers from 1 to n that divide n. For 12 that is \`[1, 2, 3, 4, 6, 12]\`.`,
-`fun dividers(n: Int): List<Int> = []
+`function dividers(n: Int): List<Int> = []
 
-fun main() {
+function main() {
     println(dividers(12))
 }
-`, `fun dividers(n: Int): List<Int> = [d for d in 1..n if n % d == 0]
+`, `function dividers(n: Int): List<Int> = [d for d in 1..n if n % d == 0]
 
-fun main() {
+function main() {
     println(dividers(12))
 }
 `, { tests: `test "12" { assert(dividers(12) == [1, 2, 3, 4, 6, 12], "12 has six dividers") }
@@ -388,7 +444,7 @@ println(ages["Zed"] ?: 0)
 The last line needs the \`?:\`, because Zed is not in the map. It means "or else".
 
 **Your turn:** \`count(word)\` tells how often each letter is in a word.`,
-`fun count(word: String): Map<Char, Int> {
+`function count(word: String): Map<Char, Int> {
     var result: Map<Char, Int> = [:]
     for (c in word) {
         // one more of this letter
@@ -396,10 +452,10 @@ The last line needs the \`?:\`, because Zed is not in the map. It means "or else
     return result
 }
 
-fun main() {
+function main() {
     println(count("cocoa"))
 }
-`, `fun count(word: String): Map<Char, Int> {
+`, `function count(word: String): Map<Char, Int> {
     var result: Map<Char, Int> = [:]
     for (c in word) {
         result[c] = (result[c] ?: 0) + 1
@@ -407,7 +463,7 @@ fun main() {
     return result
 }
 
-fun main() {
+function main() {
     println(count("cocoa"))
 }
 `, { tests: `test "cocoa" {
@@ -416,6 +472,44 @@ fun main() {
     assert(c['o'] == 2, "there are 2 o's")
     assert(c['a'] == 1, "there is 1 a")
 }` }, "The old number is `result[c] ?: 0`."),
+
+L(D, "queues", "Queues and stacks", `\`import collections\` brings more ways to keep things:
+
+- \`Queue\`: who comes first is helped first
+- \`Stack\`: the last one on top comes off first
+- \`PriorityQueue\`: the smallest always comes first
+- \`SortedMap\` and \`SortedSet\`: always in order
+
+\`\`\`xoco
+import collections
+
+function main() {
+    var line = Queue<String>()
+    line.add("Ann")
+    line.add("Bo")
+    println(line.poll())   // Ann
+    println(line.size)     // 1
+}
+\`\`\`
+
+\`poll()\` takes the next one out, and gives \`null\` when nothing is left.
+
+**Your turn:** a doctor helps the patient with the lowest number first. Use a \`PriorityQueue\` instead of the \`Queue\`.`,
+`import collections
+
+function main() {
+    var patients = Queue<Int>()
+    for (n in [7, 2, 5]) patients.add(n)
+    while (patients.isNotEmpty()) println(patients.poll() ?: 0)
+}
+`, `import collections
+
+function main() {
+    var patients = PriorityQueue<Int>()
+    for (n in [7, 2, 5]) patients.add(n)
+    while (patients.isNotEmpty()) println(patients.poll() ?: 0)
+}
+`, { out: "2\n5\n7" }, `Only the name of the class has to change.`),
 
 L(E, "null", "Something may be missing", `A \`?\` behind a type means that there may be nothing: \`null\`. Xoco does not let you forget it.
 
@@ -430,20 +524,20 @@ if (first != null) println(first.size)
 After \`!= null\`, Xoco knows that there is a value.
 
 **Your turn:** \`initial(name)\` gives the first letter with a point, such as \`A.\`. Without a name it gives \`?\`.`,
-`fun initial(name: String?): String {
+`function initial(name: String?): String {
     return "?"
 }
 
-fun main() {
+function main() {
     println(initial("Ann"))
     println(initial(null))
 }
-`, `fun initial(name: String?): String {
+`, `function initial(name: String?): String {
     if (name == null) return "?"
     return "\${name[0]}."
 }
 
-fun main() {
+function main() {
     println(initial("Ann"))
     println(initial(null))
 }
@@ -460,14 +554,14 @@ println(n + 1)
 \`\`\`
 
 **Your turn:** \`total(line)\` adds the numbers in a line such as \`"3, 5, 8"\`. What is not a number counts as 0. \`split(",")\` cuts text in pieces, and \`trim()\` takes the spaces off.`,
-`fun total(line: String): Int = 0
+`function total(line: String): Int = 0
 
-fun main() {
+function main() {
     println(total("3, 5, 8"))
 }
-`, `fun total(line: String): Int = line.split(",").sumOf { it.trim().toInt() ?: 0 }
+`, `function total(line: String): Int = line.split(",").sumOf { it.trim().toInt() ?: 0 }
 
-fun main() {
+function main() {
     println(total("3, 5, 8"))
 }
 `, { tests: `test "three numbers" { assert(total("3, 5, 8") == 16, "3, 5, 8 is 16") }
@@ -478,10 +572,10 @@ L(F, "class", "A class", `A class is a new kind of thing. Between \`( )\` stands
 \`\`\`xoco
 class Dog(name: String, age: Int) {
     val human: Int = age * 7
-    fun describe(): String = "$name is like a person of $human"
+    function describe(): String = "$name is like a person of $human"
 }
 
-fun main() {
+function main() {
     val rex = Dog("Rex", 3)
     println(rex.name)
     println(rex.describe())
@@ -491,28 +585,79 @@ fun main() {
 **Your turn:** make a class \`Box\` with a \`width\`, a \`height\` and a \`depth\` (all \`Int\`), and a function \`volume()\`.`,
 `// write Box here
 
-fun main() {
+function main() {
     // println(Box(2, 3, 4).volume())
 }
 `, `class Box(width: Int, height: Int, depth: Int) {
-    fun volume(): Int = width * height * depth
+    function volume(): Int = width * height * depth
 }
 
-fun main() {
+function main() {
     println(Box(2, 3, 4).volume())
 }
 `, { tests: `test "the volume" { assert(Box(2, 3, 4).volume() == 24, "2 x 3 x 4 is 24") }
-test "the sides" { assert(Box(2, 3, 4).depth == 4, "the last one is the depth") }` }, "`class Box(width: Int, ...) { fun volume(): Int = ... }`"),
+test "the sides" { assert(Box(2, 3, 4).depth == 4, "the last one is the depth") }` }, "`class Box(width: Int, ...) { function volume(): Int = ... }`"),
 
-L(F, "mut", "Objects that change", `A field that can change is a \`var\`. A function that changes its object says so: \`mut fun\`. So you see at once what a call can do.
+L(F, "java-style", "Types in front", `If you know Java, you can put the type in front, for variables, fields, parameters and functions. Both ways mean the same, and you can mix them.
+
+\`\`\`xoco
+class Player(String name, int score) {
+    boolean isWinning() {
+        return score > 100;
+    }
+
+    void show() {
+        println("$name has $score points");
+    }
+}
+
+void main() {
+    Player p = Player("Ada", 120);
+    p.show();
+    println(p.isWinning());
+}
+\`\`\`
+
+\`int\`, \`double\`, \`boolean\` and \`char\` are \`Int\`, \`Float\`, \`Bool\` and \`Char\`. \`void\` is a function that gives nothing back. The \`;\` may stay away.
+
+**Your turn:** write \`int area()\` and \`boolean isSquare()\` for the rectangle.`,
+`class Rectangle(int width, int height) {
+}
+
+void main() {
+    Rectangle r = Rectangle(3, 4);
+    println(r);
+}
+`, `class Rectangle(int width, int height) {
+    int area() {
+        return width * height;
+    }
+
+    boolean isSquare() {
+        return width == height;
+    }
+}
+
+void main() {
+    Rectangle r = Rectangle(3, 4);
+    println(r.area());
+    println(r.isSquare());
+}
+`, { tests: `test "area" { assert(Rectangle(3, 4).area() == 12, "3 by 4 is 12") }
+test "square" {
+    assert(Rectangle(5, 5).isSquare(), "5 by 5 is a square")
+    assert(!Rectangle(3, 4).isSquare(), "3 by 4 is not a square")
+}` }, `\`int area() { return width * height; }\``),
+
+L(F, "mutate", "Objects that change", `A field that can change is a \`var\`. A function that changes its object says so: \`mutate function\`. So you see at once what a call can do.
 
 \`\`\`xoco
 class Lamp {
     var on = false
-    mut fun press() { on = !on }
+    mutate function press() { on = !on }
 }
 
-fun main() {
+function main() {
     var lamp = Lamp()
     lamp.press()
     println(lamp.on)
@@ -524,25 +669,25 @@ fun main() {
     var cents = 0
 }
 
-fun main() {
+function main() {
     var p = Piggy()
     println(p.cents)
 }
 `, `class Piggy {
     var cents = 0
 
-    mut fun put(n: Int) {
+    mutate function put(n: Int) {
         cents += n
     }
 
-    mut fun take(n: Int): Bool {
+    mutate function take(n: Int): Bool {
         if (n > cents) return false
         cents -= n
         return true
     }
 }
 
-fun main() {
+function main() {
     var p = Piggy()
     p.put(50)
     println(p.take(20), p.cents)
@@ -558,14 +703,69 @@ test "too much" {
     p.put(5)
     assert(!p.take(6), "there is too little")
     assert(p.cents == 5, "nothing should change")
-}` }, "Both are `mut fun`. `take` has `: Bool` behind it."),
+}` }, "Both are `mutate function`. `take` has `: Bool` behind it."),
+
+L(F, "init", "Getting an object ready", `\`init\` runs when an object is made. There you can work something out, and give fields their first value.
+
+\`\`\`xoco
+class Circle(double r) {
+    final double area
+    init {
+        area = 3.14 * r * r
+    }
+}
+
+function main() { println(Circle(2.0).area) }
+\`\`\`
+
+Xoco checks that no field stays empty. If a value only comes later, write \`late\` in front of the field: \`late var name: String\`.
+
+If something is wrong with the values, \`init\` can refuse them. Then making the object can fail:
+
+\`\`\`xoco
+class Age(int years) {
+    init throws String {
+        if (years < 0) throw "nobody is $years years old"
+    }
+}
+
+function main() {
+    try {
+        println(Age(-3).years)
+    } catch (e) {
+        println(e)
+    }
+}
+\`\`\`
+
+**Your turn:** give \`Name\` a field \`final int length\`, and let \`init\` set it to the number of letters.`,
+`class Name(String text) {
+}
+
+function main() {
+    println(Name("Ada"))
+}
+`, `class Name(String text) {
+    final int length
+    init {
+        length = text.size
+    }
+}
+
+function main() {
+    println(Name("Ada").length)
+}
+`, { tests: `test "length" {
+    assert(Name("Ada").length == 3, "Ada has 3 letters")
+    assert(Name("").length == 0, "nothing has 0 letters")
+}` }, `In the class: \`final int length\`, and then \`init { length = text.size }\`.`),
 
 L(F, "data", "Plain facts", `A \`data class\` is for facts that belong together. It can be printed, compared and copied by itself.
 
 \`\`\`xoco
 data class Point(x: Int, y: Int)
 
-fun main() {
+function main() {
     val p = Point(1, 2)
     println(p)
     println(p == Point(1, 2))
@@ -574,17 +774,17 @@ fun main() {
 \`\`\`
 
 **Your turn:** make a data class \`Book\` with a \`title\` and a number of \`pages\`. \`thickest(books)\` gives the title of the book with the most pages. The list is never empty.`,
-`fun main() {
+`function main() {
 }
 `, `data class Book(title: String, pages: Int)
 
-fun thickest(books: List<Book>): String {
+function thickest(books: List<Book>): String {
     var best = Book("", 0)
     for (b in books) if (b.pages > best.pages) best = b
     return best.title
 }
 
-fun main() {
+function main() {
     println(thickest([Book("Momo", 300), Book("Matilda", 240)]))
 }
 `, { tests: `test "the thickest" { assert(thickest([Book("Matilda", 240), Book("Momo", 300), Book("Max", 20)]) == "Momo", "Momo has the most pages") }
@@ -598,16 +798,16 @@ enum Shape {
     Square(side: Float)
 }
 
-fun area(s: Shape): Float = when (s) {
+function area(s: Shape): Float = when (s) {
     Circle(r) -> 3.14 * r * r
     Square(side) -> side * side
 }
 
-fun main() { println(area(Shape.Square(3.0))) }
+function main() { println(area(Shape.Square(3.0))) }
 \`\`\`
 
 **Your turn:** a robot understands \`Forward(steps: Int)\`, \`Back(steps: Int)\` and \`Stop\`. Make the enum \`Order\`, and a function \`move(order)\` that gives how far the robot goes: forward counts up, back is below zero, and stop is 0.`,
-`fun main() {
+`function main() {
 }
 `, `enum Order {
     Forward(steps: Int)
@@ -615,13 +815,13 @@ fun main() { println(area(Shape.Square(3.0))) }
     Stop
 }
 
-fun move(order: Order): Int = when (order) {
+function move(order: Order): Int = when (order) {
     Forward(n) -> n
     Back(n) -> -n
     Stop -> 0
 }
 
-fun main() {
+function main() {
     println(move(Order.Forward(3)))
 }
 `, { tests: `test "forward" { assert(move(Order.Forward(3)) == 3, "forward 3 is 3") }
@@ -632,77 +832,77 @@ L(F, "interface", "A promise", `An \`interface\` is a promise about what somethi
 
 \`\`\`xoco
 interface Speaker {
-    fun sound(): String
+    function sound(): String
 }
 
-class Cat : Speaker { fun sound(): String = "meow" }
-class Robot(id: Int) : Speaker { fun sound(): String = "beep $id" }
+class Cat : Speaker { function sound(): String = "meow" }
+class Robot(id: Int) : Speaker { function sound(): String = "beep $id" }
 
-fun main() {
+function main() {
     val all: List<Speaker> = [Cat(), Robot(7)]
     for (s in all) println(s.sound())
 }
 \`\`\`
 
 **Your turn:** make the interface \`Vehicle\` with a function \`wheels()\` that gives an \`Int\`, and the classes \`Car\` (4) and \`Bike\` (2). \`count(vehicles)\` adds up all wheels.`,
-`fun main() {
+`function main() {
 }
 `, `interface Vehicle {
-    fun wheels(): Int
+    function wheels(): Int
 }
 
-class Car : Vehicle { fun wheels(): Int = 4 }
-class Bike : Vehicle { fun wheels(): Int = 2 }
+class Car : Vehicle { function wheels(): Int = 4 }
+class Bike : Vehicle { function wheels(): Int = 2 }
 
-fun count(vehicles: List<Vehicle>): Int = vehicles.sumOf { it.wheels() }
+function count(vehicles: List<Vehicle>): Int = vehicles.sumOf { it.wheels() }
 
-fun main() {
+function main() {
     println(count([Car(), Bike()]))
 }
 `, { tests: `test "all wheels" {
     val street: List<Vehicle> = [Car(), Bike(), Bike()]
     assert(count(street) == 8, "a car and two bikes have 8 wheels")
-}` }, "`fun count(vehicles: List<Vehicle>): Int = vehicles.sumOf { ... }`"),
+}` }, "`function count(vehicles: List<Vehicle>): Int = vehicles.sumOf { ... }`"),
 
 L(F, "extend", "Build on another class", `A class can continue another one, as in Java. It gets everything of its parent, and can \`override\` what it does differently. \`super\` is the parent's own version.
 
 \`\`\`xoco
 abstract class Animal(name: String) {
-    abstract fun sound(): String
-    fun speak(): String = "$name says \${sound()}"
+    abstract function sound(): String
+    function speak(): String = "$name says \${sound()}"
 }
 
 class Cow(name: String) : Animal(name) {
-    override fun sound(): String = "moo"
+    override function sound(): String = "moo"
 }
 
-fun main() { println(Cow("Bella").speak()) }
+function main() { println(Cow("Bella").speak()) }
 \`\`\`
 
 \`abstract\` means that each child has to fill it in.
 
 **Your turn:** make \`Duck\`, which says \`quack\`, and \`LoudDuck\`, a child of \`Duck\` whose \`speak()\` is the parent's version with \`!!\` behind it.`,
 `abstract class Animal(name: String) {
-    abstract fun sound(): String
-    fun speak(): String = "$name says \${sound()}"
+    abstract function sound(): String
+    function speak(): String = "$name says \${sound()}"
 }
 
-fun main() {
+function main() {
 }
 `, `abstract class Animal(name: String) {
-    abstract fun sound(): String
-    fun speak(): String = "$name says \${sound()}"
+    abstract function sound(): String
+    function speak(): String = "$name says \${sound()}"
 }
 
 class Duck(name: String) : Animal(name) {
-    override fun sound(): String = "quack"
+    override function sound(): String = "quack"
 }
 
 class LoudDuck(name: String) : Duck(name) {
-    override fun speak(): String = super.speak() + "!!"
+    override function speak(): String = super.speak() + "!!"
 }
 
-fun main() {
+function main() {
     println(LoudDuck("Don").speak())
 }
 `, { tests: `test "a duck" { assert(Duck("Don").speak() == "Don says quack", "Don says quack") }
@@ -712,21 +912,79 @@ test "family" {
     assert(a is Duck, "a LoudDuck is a Duck too")
 }` }, "`class LoudDuck(name: String) : Duck(name)`, and in it `super.speak() + \"!!\"`."),
 
+L(F, "as", "Which kind is it?", `A variable for an \`Animal\` can hold any child of it. \`is\` asks which one it is, and \`as\` treats it as that one.
+
+\`\`\`xoco
+abstract class Animal(name: String)
+class Dog(name: String) : Animal(name) {
+    function bark(): String = "$name: woof"
+}
+class Cat(name: String) : Animal(name)
+
+function main() {
+    val a: Animal = Dog("Rex")
+    println(a is Dog)
+    println((a as Dog).bark())
+}
+\`\`\`
+
+If it is something else, \`as\` stops the program. \`when\` is safer, because it only does what fits:
+
+\`\`\`xoco
+abstract class Animal(name: String)
+class Dog(name: String) : Animal(name) {
+    function bark(): String = "$name: woof"
+}
+class Cat(name: String) : Animal(name)
+
+function main() {
+    val a: Animal = Cat("Tom")
+    when (a) {
+        is Dog -> println(a.bark())
+        else -> println("something else")
+    }
+}
+\`\`\`
+
+\`as\` also turns numbers into each other: \`7 as double\` is \`7.0\`.
+
+**Your turn:** count the dogs in the list.`,
+`abstract class Animal(name: String)
+class Dog(name: String) : Animal(name)
+class Cat(name: String) : Animal(name)
+
+function dogs(all: List<Animal>): Int = 0
+
+function main() {
+    println(dogs([Dog("Rex"), Cat("Tom"), Dog("Bo")]))
+}
+`, `abstract class Animal(name: String)
+class Dog(name: String) : Animal(name)
+class Cat(name: String) : Animal(name)
+
+function dogs(all: List<Animal>): Int = all.count { it is Dog }
+
+function main() {
+    println(dogs([Dog("Rex"), Cat("Tom"), Dog("Bo")]))
+}
+`, { tests: `test "two dogs" { assert(dogs([Dog("Rex"), Cat("Tom"), Dog("Bo")]) == 2, "there are two dogs") }
+test "no dogs" { assert(dogs([Cat("Tom")]) == 0, "there is no dog") }` }, `\`all.count { it is Dog }\``),
+
 L(F, "add-on", "Add to what is there", `You can give a type that already exists a new function. Inside, \`this\` is the value.
 
 \`\`\`xoco
-fun String.shout(): String = this.uppercase() + "!"
+function String.shout(): String = this.uppercase() + "!"
 
-fun main() { println("hey".shout()) }
+function main() { println("hey".shout()) }
 \`\`\`
 
 **Your turn:** give \`Int\` a function \`isPrime()\`. A prime number is larger than 1, and only 1 and itself divide it.`,
-`fun Int.isPrime(): Bool = false
+`function Int.isPrime(): Bool = false
 
-fun main() {
+function main() {
     println([n for n in 1..30 if n.isPrime()])
 }
-`, `fun Int.isPrime(): Bool {
+`, `function Int.isPrime(): Bool {
     if (this < 2) return false
     for (d in 2..<this) {
         if (this % d == 0) return false
@@ -734,52 +992,88 @@ fun main() {
     return true
 }
 
-fun main() {
+function main() {
     println([n for n in 1..30 if n.isPrime()])
 }
 `, { tests: `test "primes" { assert([n for n in 1..12 if n.isPrime()] == [2, 3, 5, 7, 11], "up to 12 they are 2, 3, 5, 7 and 11") }
 test "1 is not" { assert(!1.isPrime(), "1 is not a prime number") }` }, "Try every `d in 2..<this`. If one divides it, give back `false`."),
+
+L(F, "same", "Classes that feel built in", `A class can say itself what \`==\`, \`<\`, \`-\` or a loop mean for it. It only needs functions with the right names.
+
+\`\`\`xoco
+class Card(String name, int value) : Comparable {
+    override function equals(other: Card): Bool = value == other.value
+    override function hashCode(): Int = value
+    override function compareTo(other: Card): Int = value - other.value
+    override function toString(): String = "[$name]"
+}
+
+function main() {
+    println(Card("king", 13) == Card("roi", 13))
+    println([Card("king", 13), Card("two", 2)].sorted())
+}
+\`\`\`
+
+\`iterator()\` says what a loop over it gives, \`plus\` and \`minus\` are for \`+\` and \`-\`, and \`get\` is for \`[ ]\`.
+
+**Your turn:** a \`Team\` should be ready for a loop. Give it \`iterator()\`, which gives a copy of its names.`,
+`class Team(names: List<String>) {
+}
+
+function main() {
+    val team = Team(["Ann", "Bo"])
+    for (n in team) println(n)
+}
+`, `class Team(names: List<String>) {
+    function iterator(): List<String> = names.clone()
+}
+
+function main() {
+    val team = Team(["Ann", "Bo"])
+    for (n in team) println(n)
+}
+`, { out: "Ann\nBo" }, `\`function iterator(): List<String> = names.clone()\``),
 
 L(G, "own", "Look, change, or give away", `This is the special idea of Xoco. **Every list and object has one owner.** That is why Xoco needs no garbage collector, and why nobody can change your things behind your back.
 
 Think of a toy. You can let somebody look at it, let them change it, or give it away:
 
 \`\`\`xoco
-fun look(toys: List<String>) { println(toys.size) }
-fun paint(mut toys: List<String>) { toys.add("red paint") }
-fun keep(own toys: List<String>) { println("mine: $toys") }
+function look(toys: List<String>) { println(toys.size) }
+function paint(mutate toys: List<String>) { toys.add("red paint") }
+function keep(own toys: List<String>) { println("mine: $toys") }
 
-fun main() {
+function main() {
     var toys = ["car"]
     look(toys)
-    paint(mut toys)
+    paint(mutate toys)
     keep(own toys)
 }
 \`\`\`
 
-You see it at the call too: \`mut toys\` can change it.
+You see it at the call too: \`mutate toys\` can change it.
 
 **Your turn:** \`addGuest\` should add a name to the list of the caller, but only if it is not in there yet.`,
-`fun addGuest(guests: List<String>, name: String) {
+`function addGuest(guests: List<String>, name: String) {
 }
 
-fun main() {
+function main() {
     var guests = ["Ann"]
     addGuest(guests, "Bo")
     addGuest(guests, "Ann")
     println(guests)
 }
-`, `fun addGuest(mut guests: List<String>, name: String) {
+`, `function addGuest(mutate guests: List<String>, name: String) {
     if (name !in guests) guests.add(name)
 }
 
-fun main() {
+function main() {
     var guests = ["Ann"]
-    addGuest(mut guests, "Bo")
-    addGuest(mut guests, "Ann")
+    addGuest(mutate guests, "Bo")
+    addGuest(mutate guests, "Ann")
     println(guests)
 }
-`, { out: `["Ann", "Bo"]`, must: [[/mut guests\s*:/, "The function has to say that it changes the list: mut guests."]] }, "Write `mut` before the parameter, and also at both calls."),
+`, { out: `["Ann", "Bo"]`, must: [[/mutate guests\s*:/, "The function has to say that it changes the list: mutate guests."]] }, "Write `mutate` before the parameter, and also at both calls."),
 
 L(G, "move", "Given away", `If you give a list to somebody else, it is not yours any more. Xoco finds that before the program runs:
 
@@ -792,14 +1086,14 @@ println(toys)        // a mistake
 If you both need one, make a copy: \`toys.clone()\`. Numbers, text and data classes of plain values are copied by themselves.
 
 **Your turn:** this program has that mistake. Repair it, so that it prints \`["car"]\` and then \`["car", "doll"]\`.`,
-`fun main() {
+`function main() {
     val mine = ["car"]
     var hers = mine
     hers.add("doll")
     println(mine)
     println(hers)
 }
-`, `fun main() {
+`, `function main() {
     val mine = ["car"]
     var hers = mine.clone()
     hers.add("doll")
@@ -811,12 +1105,12 @@ If you both need one, make a copy: \`toys.clone()\`. Numbers, text and data clas
 L(H, "throws", "Say that it can fail", `A function that can fail says so with \`throws\`. \`throw\` stops it with a reason.
 
 \`\`\`xoco
-fun half(n: Int): Int throws String {
+function half(n: Int): Int throws String {
     if (n % 2 != 0) throw "$n is odd"
     return n / 2
 }
 
-fun main() {
+function main() {
     println(try { half(5) } catch (e) { 0 })
 }
 \`\`\`
@@ -824,17 +1118,17 @@ fun main() {
 Whoever calls it has to do something about it. You cannot forget it.
 
 **Your turn:** \`share(sweets, children)\` gives how many each child gets. Without children, it throws the text \`nobody here\`.`,
-`fun share(sweets: Int, children: Int): Int = sweets / children
+`function share(sweets: Int, children: Int): Int = sweets / children
 
-fun main() {
+function main() {
     println(share(12, 3))
 }
-`, `fun share(sweets: Int, children: Int): Int throws String {
+`, `function share(sweets: Int, children: Int): Int throws String {
     if (children == 0) throw "nobody here"
     return sweets / children
 }
 
-fun main() {
+function main() {
     println(try { share(12, 3) } catch (e) { 0 })
 }
 `, { tests: `test "12 for 3" { assert((try { share(12, 3) } catch (e: String) { -1 }) == 4, "each gets 4") }
@@ -859,13 +1153,13 @@ try {
 \`try f()\` without a \`catch\` hands the problem on to whoever called you.
 
 **Your turn:** \`sum(texts)\` adds up all good numbers with \`parse\`, and prints \`skipped: ...\` with the reason for each bad one.`,
-`fun parse(text: String): Int throws String {
+`function parse(text: String): Int throws String {
     val n = text.toInt()
     if (n == null) throw "$text is not a number"
     return n
 }
 
-fun sum(texts: List<String>): Int {
+function sum(texts: List<String>): Int {
     var total = 0
     for (t in texts) {
         // add parse(t), or print why not
@@ -873,16 +1167,16 @@ fun sum(texts: List<String>): Int {
     return total
 }
 
-fun main() {
+function main() {
     println(sum(["1", "two", "3"]))
 }
-`, `fun parse(text: String): Int throws String {
+`, `function parse(text: String): Int throws String {
     val n = text.toInt()
     if (n == null) throw "$text is not a number"
     return n
 }
 
-fun sum(texts: List<String>): Int {
+function sum(texts: List<String>): Int {
     var total = 0
     for (t in texts) {
         try {
@@ -894,15 +1188,85 @@ fun sum(texts: List<String>): Int {
     return total
 }
 
-fun main() {
+function main() {
     println(sum(["1", "two", "3"]))
 }
 `, { out: "skipped: two is not a number\n4" }, "Put `try { ... } catch (e) { ... }` inside the loop."),
 
+L(H, "kinds", "Different problems", `Each kind of problem can have a class of its own. Then \`catch\` can treat them differently, and \`|\` puts some of them together.
+
+\`\`\`xoco
+class Missing(String what)
+class Broken(String what)
+class Tired(int hours)
+
+function fetch(n: Int): String throws Missing, Broken, Tired {
+    if (n == 1) throw Missing("the key")
+    if (n == 2) throw Broken("the door")
+    if (n == 3) throw Tired(9)
+    return "all fine"
+}
+
+function main() {
+    for (n in 0..3) {
+        try {
+            println(fetch(n))
+        } catch (e: Missing | Broken) {
+            println("problem with \${e.what}")
+        } catch (e: Tired) {
+            println("sleep \${e.hours} hours")
+        }
+    }
+}
+\`\`\`
+
+Xoco makes sure that you forget none of them.
+
+**Your turn:** handle both problems of \`pay\` with one \`catch\`, which gives \`-1\`.`,
+`class TooPoor(int missing)
+class Closed(int until)
+
+function pay(int money, boolean open): Int throws TooPoor, Closed {
+    if (!open) throw Closed(9)
+    if (money < 5) throw TooPoor(5 - money)
+    return money - 5
+}
+
+function change(int money, boolean open): Int {
+    return money
+}
+
+function main() {
+    println(change(8, true))
+}
+`, `class TooPoor(int missing)
+class Closed(int until)
+
+function pay(int money, boolean open): Int throws TooPoor, Closed {
+    if (!open) throw Closed(9)
+    if (money < 5) throw TooPoor(5 - money)
+    return money - 5
+}
+
+function change(int money, boolean open): Int {
+    try {
+        return pay(money, open)
+    } catch (e: TooPoor | Closed) {
+        return -1
+    }
+}
+
+function main() {
+    println(change(8, true))
+}
+`, { tests: `test "it works" { assert(change(8, true) == 3, "8 - 5 is 3") }
+test "too poor" { assert(change(2, true) == -1, "2 is not enough") }
+test "closed" { assert(change(8, false) == -1, "the shop is closed") }` }, `\`try { return pay(money, open) } catch (e: TooPoor | Closed) { return -1 }\``),
+
 L(I, "tests", "Test your own code", `A \`test\` checks a piece of your program. All tests run with one button, and you see at once what broke. Write them next to your code, or in a file of their own.
 
 \`\`\`xoco
-fun double(n: Int) = n * 2
+function double(n: Int) = n * 2
 
 test "double works" {
     assert(double(4) == 8)
@@ -913,13 +1277,13 @@ test "double works" {
 **Your turn:** \`isLeap\` has a mistake: a year such as 1900 is not a leap year, but 2000 is. Repair it, and add a test for 1900.
 
 The rule: a year is a leap year if 4 divides it, except when 100 divides it; but if 400 divides it, it is one after all.`,
-`fun isLeap(year: Int): Bool = year % 4 == 0
+`function isLeap(year: Int): Bool = year % 4 == 0
 
 test "usual years" {
     assert(isLeap(2024))
     assert(!isLeap(2023))
 }
-`, `fun isLeap(year: Int): Bool = year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)
+`, `function isLeap(year: Int): Bool = year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)
 
 test "usual years" {
     assert(isLeap(2024))
@@ -938,12 +1302,12 @@ L(I, "generic", "For every type", `Sometimes it does not matter what is in a lis
 \`\`\`xoco
 class Stack<T> {
     private var items: List<T> = []
-    mut fun push(own item: T) { items.add(item) }
-    mut fun pop(): T? = items.removeLast()
+    mutate function push(own item: T) { items.add(item) }
+    mutate function pop(): T? = items.removeLast()
     val size: Int get() = items.size
 }
 
-fun main() {
+function main() {
     var s = Stack<Int>()
     s.push(1)
     s.push(2)
@@ -951,17 +1315,17 @@ fun main() {
 }
 \`\`\`
 
-**Your turn:** write \`countSame\`: how often is a value in a list? It should work for every type that can be compared: \`fun <T: Comparable> countSame(list: List<T>, value: T): Int\`.`,
-`fun main() {
+**Your turn:** write \`countSame\`: how often is a value in a list? It should work for every type that can be compared: \`function <T: Comparable> countSame(list: List<T>, value: T): Int\`.`,
+`function main() {
     // println(countSame([1, 2, 1], 1))
 }
-`, `fun <T: Comparable> countSame(list: List<T>, value: T): Int {
+`, `function <T: Comparable> countSame(list: List<T>, value: T): Int {
     var n = 0
     for (x in list) if (x == value) n++
     return n
 }
 
-fun main() {
+function main() {
     println(countSame([1, 2, 1], 1))
 }
 `, { tests: `test "numbers" { assert(countSame([1, 2, 1], 1) == 2, "1 is in it twice") }
@@ -970,12 +1334,12 @@ test "text" { assert(countSame(["a", "b"], "c") == 0, "c is not in it") }` }, "G
 L(I, "spawn", "Many things at once", `\`spawn\` starts work that runs at the same time. \`wait()\` gives you its result.
 
 \`\`\`xoco
-fun slow(n: Int): Int {
+function slow(n: Int): Int {
     sleep(100)
     return n * 10
 }
 
-fun main() {
+function main() {
     val tasks = [spawn { slow(n) } for n in 1..3]
     println(tasks.map { it.wait() })
 }
@@ -984,23 +1348,23 @@ fun main() {
 All three wait together, so it takes 100 milliseconds and not 300. A value that several tasks change goes into a \`Shared\`: only one can use it at a time.
 
 **Your turn:** make this program faster. All 10 pages should be fetched at the same time.`,
-`fun fetch(page: Int): Int {
+`function fetch(page: Int): Int {
     sleep(60)
     return page * page
 }
 
-fun main() {
+function main() {
     val from = clock()
     val sizes = [fetch(n) for n in 1..10]
     println(sizes.sum())
     println(clock() - from < 0.4 ? "fast" : "slow")
 }
-`, `fun fetch(page: Int): Int {
+`, `function fetch(page: Int): Int {
     sleep(60)
     return page * page
 }
 
-fun main() {
+function main() {
     val from = clock()
     val tasks = [spawn { fetch(n) } for n in 1..10]
     val sizes = tasks.map { it.wait() }
@@ -1012,27 +1376,27 @@ fun main() {
 L(I, "yield", "One value at a time", `A function with \`yield\` hands out a value and waits until somebody wants the next one. So it never works too much, and it may even have no end. It gives a \`Channel\`.
 
 \`\`\`xoco
-fun countdown(from: Int): Channel<Int> {
+function countdown(from: Int): Channel<Int> {
     for (n in from downTo 1) yield n
 }
 
-fun main() {
+function main() {
     for (n in countdown(3)) println(n)
 }
 \`\`\`
 
 **Your turn:** write \`fib()\`. It hands out the numbers 1, 1, 2, 3, 5, 8 and so on, without an end: each one is the sum of the two before it.`,
-`fun fib(): Channel<Int> {
+`function fib(): Channel<Int> {
     yield 1
 }
 
-fun main() {
+function main() {
     for (n in fib()) {
         if (n > 50) break
         println(n)
     }
 }
-`, `fun fib(): Channel<Int> {
+`, `function fib(): Channel<Int> {
     var a = 1
     var b = 1
     while (true) {
@@ -1043,13 +1407,48 @@ fun main() {
     }
 }
 
-fun main() {
+function main() {
     for (n in fib()) {
         if (n > 50) break
         println(n)
     }
 }
 `, { out: "1\n1\n2\n3\n5\n8\n13\n21\n34" }, "Remember two numbers, `a` and `b`. In a `while (true)`: `yield a`, then move both one step on."),
+
+L(I, "dates", "Days and clocks", `\`import time\` brings \`Date\`, for a day, and \`DateTime\`, for a day with a time.
+
+\`\`\`xoco
+import time
+
+function main() {
+    val d = Date(2026, 12, 24)
+    println(d.weekday())
+    println(d.plusDays(8))
+    println(d.format("dd.MM.yyyy"))
+    println(Date(2024, 1, 31).plusMonths(1))
+    println(Date.parse("2026-02-30"))
+}
+\`\`\`
+
+There is no 30th of February, so \`parse\` gives \`null\`. \`Date.today()\` and \`DateTime.now()\` ask the clock of the computer.
+
+**Your turn:** write \`daysToGo\`, which counts the days from one date to another.`,
+`import time
+
+function daysToGo(from: Date, to: Date): Int = 0
+
+function main() {
+    println(daysToGo(Date(2026, 12, 1), Date(2026, 12, 24)))
+}
+`, `import time
+
+function daysToGo(from: Date, to: Date): Int = from.daysUntil(to)
+
+function main() {
+    println(daysToGo(Date(2026, 12, 1), Date(2026, 12, 24)))
+}
+`, { tests: `test "december" { assert(daysToGo(Date(2026, 12, 1), Date(2026, 12, 24)) == 23, "from the 1st to the 24th are 23 days") }
+test "leap year" { assert(daysToGo(Date(2024, 2, 28), Date(2024, 3, 1)) == 2, "2024 has a 29th of February") }` }, `\`from.daysUntil(to)\``),
 
 L(I, "shop", "Put it all together", `The last one uses most of what you know. A shop has things with a price and a number in stock.
 
@@ -1065,17 +1464,17 @@ Take your time, and press Check as often as you like. When you are done, you kno
 class Shop {
     private var items: Map<String, Item> = [:]
 
-    mut fun add(name: String, price: Int, count: Int) {
+    mutate function add(name: String, price: Int, count: Int) {
     }
 
-    mut fun buy(name: String, count: Int): Int throws String {
+    mutate function buy(name: String, count: Int): Int throws String {
         throw "no $name"
     }
 
-    fun value(): Int = 0
+    function value(): Int = 0
 }
 
-fun main() {
+function main() {
     var shop = Shop()
     shop.add("pen", 2, 10)
     println(shop.value())
@@ -1085,7 +1484,7 @@ fun main() {
 class Shop {
     private var items: Map<String, Item> = [:]
 
-    mut fun add(name: String, price: Int, count: Int) {
+    mutate function add(name: String, price: Int, count: Int) {
         if (name in items) {
             items[name]!!.count += count
         } else {
@@ -1093,7 +1492,7 @@ class Shop {
         }
     }
 
-    mut fun buy(name: String, count: Int): Int throws String {
+    mutate function buy(name: String, count: Int): Int throws String {
         if (name !in items) throw "no $name"
         val left = items[name]!!.count
         if (left < count) throw "only $left left"
@@ -1101,14 +1500,14 @@ class Shop {
         return items[name]!!.price * count
     }
 
-    fun value(): Int {
+    function value(): Int {
         var total = 0
         for ((_, item) in items) total += item.price * item.count
         return total
     }
 }
 
-fun main() {
+function main() {
     var shop = Shop()
     shop.add("pen", 2, 10)
     println(shop.value())

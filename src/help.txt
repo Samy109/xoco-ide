@@ -33,6 +33,9 @@ Any.also|Does something with a value and gives the value itself back.|val d = Do
 Any.getOrPut|The value for a key. If there is none yet, the block makes one and it is kept.|groups.getOrPut(name) { [] }.add(item)
 Any.with|Works on a shared value while nobody else can touch it.|score.with { s -> s += 10 }
 Any.update|Replaces a shared value by a new one.|score.update { it + 1 }
+Any.equals|Are the two equal? The same as `==`.|"ab".equals("ab")   // true
+Any.hashCode|A number made out of the value. Equal values always have the same one.|override function hashCode(): Int = 31 * name.hashCode() + age
+Any.compareTo|Below zero if this one comes first, above zero if the other does, and 0 if they are equal.|"ant".compareTo("bee")   // -1
 Int.toFloat|The same number with a decimal point.|7.toFloat() / 2   // 3.5
 Int.toChar|The character with this code.|65.toChar()   // 'A'
 Int.abs|The number without its minus sign.|(-5).abs()   // 5
@@ -42,6 +45,7 @@ Int.isOdd|Is there a rest when it is divided by 2?|7.isOdd()   // true
 Int.pow|Multiplies the number by itself a number of times.|2.pow(10)   // 1024
 Int.MAX|The largest Int.|var smallest = Int.MAX
 Int.MIN|The smallest Int.|var largest = Int.MIN
+Int.toString|The number as text. In another base when you name one: 2 for ones and zeros, 16 for hexadecimal.|255.toString(16)   // "ff"
 Float.toInt|The whole part; what is behind the point is cut off.|3.9.toInt()   // 3
 Float.abs|The number without its minus sign.|(-2.5).abs()   // 2.5
 Float.sign|-1.0, 0.0 or 1.0.|(-2.5).sign()   // -1.0
@@ -102,6 +106,8 @@ String.chars|All characters in a list.|"abc".chars()   // ['a', 'b', 'c']
 String.trim|The text without spaces at both ends.|"  hi ".trim()   // "hi"
 String.trimStart|The text without spaces at the start.|"  hi".trimStart()   // "hi"
 String.trimEnd|The text without spaces at the end.|"hi  ".trimEnd()   // "hi"
+String.trimIndent|Takes away the spaces that all lines have in front, for text between `"""`.|val text = """\n    one\n      two\n""".trimIndent()
+String.toList|The letters, one by one.|"abc".toList()   // ['a', 'b', 'c']
 String.removePrefix|Without this at the start, if it was there.|"v1.2".removePrefix("v")   // "1.2"
 String.removeSuffix|Without this at the end, if it was there.|"a.txt".removeSuffix(".txt")   // "a"
 String.uppercase|The text in capitals.|"hi".uppercase()   // "HI"
@@ -111,7 +117,7 @@ String.repeat|The text a number of times.|"ha".repeat(3)   // "hahaha"
 String.reversed|The text backwards.|"abc".reversed()   // "cba"
 String.padStart|Makes the text at least this wide by adding spaces in front.|"7".padStart(3, "0")   // "007"
 String.padEnd|Makes the text at least this wide by adding spaces behind it.|name.padEnd(10)
-String.toInt|The whole number that is written here, or `null` if it is not one.|"42".toInt() ?: 0
+String.toInt|The whole number that is written here, or `null` if it is not one. `toInt(16)` reads hexadecimal.|"42".toInt() ?: 0
 String.toFloat|The number that is written here, or `null` if it is not one.|"3.5".toFloat()   // 3.5
 List.size|How many items there are.|[4, 5, 6].size   // 3
 List.isEmpty|Are there no items?|if (todo.isEmpty()) println("done!")
@@ -183,6 +189,9 @@ List.sortedBy|A new list, in the order of something about each item.|people.sort
 List.sortedByDescending|Like `sortedBy`, largest first.|people.sortedByDescending { it.score }
 List.sortBy|Puts the list itself in the order of something about each item.|people.sortBy { it.name }
 List.sortByDescending|Like `sortBy`, largest first.|people.sortByDescending { it.score }
+List.sortedWith|A new list in an order of your own. The block gets two items and gives a number: below zero if the first comes first.|words.sortedWith { a, b -> b.size - a.size }
+List.sortWith|Puts the list itself in an order of your own, like `sortedWith`.|words.sortWith { a, b -> b.size - a.size }
+List.addFirst|Puts an item in front of all others.|line.addFirst("Ann")
 List.maxBy|The item that has the most of something, or `null`.|people.maxBy { it.age }
 List.minBy|The item that has the least of something, or `null`.|people.minBy { it.age }
 List.maxOf|The largest result, or `null`.|words.maxOf { it.size }
@@ -231,8 +240,8 @@ type.Float|A number with a decimal point.|val price: Float = 2.50
 type.Bool|Either `true` or `false`.|val ready: Bool = true
 type.Char|One character, in single quotes.|val grade: Char = 'A'
 type.String|A piece of text, in double quotes. `$name` puts a value in it.|val greeting: String = "Hi $name"
-type.Unit|What a function gives back when it gives nothing back.|fun hello(): Unit { println("hi") }
-type.Nothing|For functions that never come back, such as `panic`.|fun stop(): Nothing = panic("stop")
+type.Unit|What a function gives back when it gives nothing back.|function hello(): Unit { println("hi") }
+type.Nothing|For functions that never come back, such as `panic`.|function stop(): Nothing = panic("stop")
 type.Range|Whole numbers from one to another, such as `1..10`.|val week: Range = 1..7
 type.List|An ordered list of values.|val names: List<String> = ["Ann", "Bo"]
 type.Set|A collection where every value appears once.|val seen = Set<Int>()
@@ -240,38 +249,39 @@ type.Map|Values that are found by a key.|val ages: Map<String, Int> = ["Ann": 9]
 type.Shared|A value that several places can hold and change.|val score: Shared<Int> = Shared(0)
 type.Task|Work that runs at the same time.|val t: Task<Int> = spawn { 6 * 7 }
 type.Channel|Sends values between tasks.|val c = Channel<String>()
-word.fun|Makes a function: a piece of code with a name.|fun double(x: Int): Int = x * 2
+word.function|Makes a function: a piece of code with a name.|function double(x: Int): Int = x * 2
 word.val|Gives a name to a value that never changes.|val name = "Ann"
 word.var|Makes a variable: a named value that can change.|var score = 0\nscore += 10
-word.class|Describes a kind of object: what it knows and what it can do.|class Dog(name: String) {\n    fun bark() { println("$name: woof!") }\n}
+word.class|Describes a kind of object: what it knows and what it can do.|class Dog(name: String) {\n    function bark() { println("$name: woof!") }\n}
 word.data class|A class that is mostly data. Two with the same values are equal, and it has `copy`.|data class Point(x: Int, y: Int)
-word.abstract class|A class that is only there for other classes to build on.|abstract class Shape { abstract fun area(): Float }
+word.abstract class|A class that is only there for other classes to build on.|abstract class Shape { abstract function area(): Float }
 word.sealed class|A class whose children are all in this file, so `when` can cover every one.|sealed class Result
 word.sealed interface|An interface whose classes are all in this file, so `when` can cover every one.|sealed interface Shape
 word.enum|A type with a fixed number of cases.|enum Color { Red, Green, Blue }
-word.interface|A promise: every class that takes it has these functions.|interface Flyer { fun fly(): String }
+word.interface|A promise: every class that takes it has these functions.|interface Flyer { function fly(): String }
 word.object|A class that there is exactly one of.|object Config { val volume = 7 }
 word.typealias|Another name for a type.|typealias Grid = List<List<Int>>
 word.import|Uses what another file of this project declares, or a library.|import animals
 word.private|Only for this class, or only for this file.|private var secret = 42
-word.protected|Only for this class and the classes built on it.|protected fun grow() { }
-word.static|Belongs to the class itself, not to its objects.|static fun origin(): Point = Point(0, 0)
-word.override|Replaces a function of the parent class or fills in one of an interface.|override fun sound(): String = "woof"
-word.abstract|Has no body here: every child class must write it.|abstract fun sound(): String
-word.final|Cannot be replaced by a child class.|final fun id(): Int = 7
-word.mut|May change the thing it is given, or the object it belongs to.|mut fun grow() { age += 1 }
-word.mut void|A function that changes its own object and gives nothing back.|mut void grow() {\n    this.age += 1;\n}
+word.protected|Only for this class and the classes built on it.|protected function grow() { }
+word.static|Belongs to the class itself, not to its objects.|static function origin(): Point = Point(0, 0)
+word.override|Replaces a function of the parent class or fills in one of an interface.|override function sound(): String = "woof"
+word.abstract|Has no body here: every child class must write it.|abstract function sound(): String
+word.final|Cannot be replaced by a child class.|final function id(): Int = 7
+word.mutate|May change the thing it is given, or the object it belongs to.|mutate function grow() { age += 1 }
+word.mutate void|A function that changes its own object and gives nothing back.|mutate void grow() {\n    this.age += 1;\n}
 word.void|A function that gives nothing back, written as in Java.|void greet(String name) {\n    println("Hello, " + name);\n}
 word.boolean|Yes or no: another name for `Bool`.|boolean done = false;
 word.int|A whole number: another name for `Int`.|int lives = 3;
 word.double|A number with a decimal point: another name for `Float`.|double price = 2.5;
 word.public|Everybody may use it. That is always so without `private`, so you can leave it out.|public void play() { }
-word.mut fun|A function that changes its own object.|mut fun grow() { age += 1 }
-word.own|Takes the value for good; the caller gives it away.|fun keep(own list: List<Int>) { ... }
-word.own fun|A function that uses up its own object.|own fun finish(): String = text
+word.mutate function|A function that changes its own object.|mutate function grow() { age += 1 }
+word.own|Takes the value for good; the caller gives it away.|function keep(own list: List<Int>) { ... }
+word.own function|A function that uses up its own object.|own function finish(): String = text
 word.init|Runs when an object is made.|init {\n    println("a new dog!")\n}
+word.init throws|Runs when an object is made, and can refuse to make it.|init throws String {\n    if (age < 0) throw "too young"\n}
 word.constructor|Another way to make an object.|constructor(size: Int) : this(size, size)
-word.infix fun|A function that goes between two values.|infix fun Int.plus2(o: Int): Int = this + o + 2
+word.infix function|A function that goes between two values.|infix function Int.plus2(o: Int): Int = this + o + 2
 word.test|A test. Run all of them with the green arrow or `xoco test`.|test "adding works" {\n    assert(1 + 1 == 2)\n}
 word.if|Does something only when a condition is true. It can also give a value.|val word = if (n == 1) "item" else "items"
 word.else|What to do in all other cases.|if (ok) println("yes") else println("no")
@@ -291,11 +301,13 @@ word.this|The object that this function belongs to.|return this
 word.super|The parent class's version of a function.|super.eat(food)
 word.in|Is it one of these? Also used in `for`.|if (x in 1..10) println("small")
 word.is|Is it of this class?|if (pet is Dog) pet.bark()
-word.async fun|Starts at once and works beside the rest of the program. It gives a `Task`; `await` waits for what it finds.|async fun load(url: String): Int = url.size\nval size = await load("a.txt")
+word.as|Treats a value as another type, and stops the program if it is not. `as?` gives `null` instead. It also changes numbers: `7 as double`.|(pet as Dog).bark()
+word.async function|Starts at once and works beside the rest of the program. It gives a `Task`; `await` waits for what it finds.|async function load(url: String): Int = url.size\nval size = await load("a.txt")
 word.await|Waits until a `Task` is done and gives its result.|val page = await load("a.txt")
-word.yield|Hands out one value and goes on when the next one is wanted. The function gives a `Channel`.|fun evens(): Channel<Int> {\n    var n = 0\n    while (true) {\n        yield n\n        n += 2\n    }\n}
-word.inner class|A class inside another one that sees the object it was made from. It keeps a copy of it.|class House(name: String) {\n    inner class Room(size: Int) {\n        fun about(): String = "$size m2 in $name"\n    }\n}
+word.yield|Hands out one value and goes on when the next one is wanted. The function gives a `Channel`.|function evens(): Channel<Int> {\n    var n = 0\n    while (true) {\n        yield n\n        n += 2\n    }\n}
+word.inner class|A class inside another one that sees the object it was made from. It keeps a copy of it.|class House(name: String) {\n    inner class Room(size: Int) {\n        function about(): String = "$size m2 in $name"\n    }\n}
 word.val by lazy|A value that is worked out the first time somebody asks for it, and then kept.|val total: Int by lazy { items.sum() }
-word.object :|An object without a class name, made on the spot from an interface or a class.|val s = object : Shape { override fun area(): Float = 1.0 }
-word.native class|A class that is written in Rust, C or C++. See the guide about libraries.|native class Counter() {\n    mut fun add(n: Int)\n}
-word.native fun|A function that is written in Rust, C or C++. See the guide about libraries.|native fun twice(n: Int): Int
+word.late var|A field that gets its value later. Using it too early stops the program.|late var engine: Engine
+word.object :|An object without a class name, made on the spot from an interface or a class.|val s = object : Shape { override function area(): Float = 1.0 }
+word.native class|A class that is written in Rust, C or C++. See the guide about libraries.|native class Counter() {\n    mutate function add(n: Int)\n}
+word.native function|A function that is written in Rust, C or C++. See the guide about libraries.|native function twice(n: Int): Int

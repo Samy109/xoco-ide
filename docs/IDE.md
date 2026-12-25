@@ -182,7 +182,7 @@ gone: **File menu › Local history** and **Bring back a deleted file**.
 
 ## Learn
 
-The Learn window has a course with 34 lessons. Each ends with an exercise that checks itself, and
+The Learn window has a course with 43 lessons. Each ends with an exercise that checks itself, and
 gives a hint or the answer if you ask. Next to it are the guide of the language, examples to copy,
 and everything that is built in.
 

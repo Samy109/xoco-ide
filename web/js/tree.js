@@ -56,7 +56,7 @@ function keys(e) {
 }
 const badName = n => /[<>:"|?*\\]/.test(n) || n.split("/").some(x => !x || x === "." || x === ".." || /[. ]$/.test(x)) ? "That is not a usable name." : null;
 const kinds = {
-  "Empty file": () => "", "Program": () => 'fun main() {\n    println("Hello!")\n}\n', "Class": n => `class ${n}(name: String) {\n\n}\n`, "Data class": n => `data class ${n}(name: String)\n`, "Abstract class": n => `abstract class ${n} {\n\n}\n`, "Enum": n => `enum ${n} {\n    First\n    Second\n}\n`, "Interface": n => `interface ${n} {\n\n}\n`, "Object": n => `object ${n} {\n\n}\n`, "Tests": () => 'test "it works" {\n    assert(1 + 1 == 2)\n}\n',
+  "Empty file": () => "", "Program": () => 'function main() {\n    println("Hello!")\n}\n', "Class": n => `class ${n}(name: String) {\n\n}\n`, "Data class": n => `data class ${n}(name: String)\n`, "Abstract class": n => `abstract class ${n} {\n\n}\n`, "Enum": n => `enum ${n} {\n    First\n    Second\n}\n`, "Interface": n => `interface ${n} {\n\n}\n`, "Object": n => `object ${n} {\n\n}\n`, "Tests": () => 'test "it works" {\n    assert(1 + 1 == 2)\n}\n',
 };
 export async function make(folder, kind) {
   const d = here(), upper = kind && !["Program", "Empty file", "Tests"].includes(kind);

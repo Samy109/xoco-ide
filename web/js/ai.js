@@ -34,15 +34,20 @@ export async function once(text, o = {}) {
 }
 
 // ---- what it has to know ----
-const short = `Xoco in short. It looks like Kotlin with the structure of Java. Files end with .xoco. No semicolons.
+const short = `Xoco in short. It looks like Kotlin with the structure of Java. Files end with .xoco.
 - val x = 1 (fixed), var y = 2 (changes). Types: Int, Float, Bool, Char, String, List<T>, Set<T>, Map<K, V>, T? (may be null). Lists [1, 2], maps ["a": 1], empty map [:]. Tuples (1, "a").
+- Types can also stand in front, as in Java: int n = 1; String name = "Ann"; void main() { }; boolean empty() { }; class Dog(String name, var int age). int, double, boolean, char are Int, Float, Bool, Char. "final" makes it fixed. Semicolons may be written or left out.
+- val n: Int may get its value later, on every way before it is used. In a class such a field gets it in init { }, or is a late var. n++, ++n, a += 1, x << 2, ~x work as in Java; for (int i = 0, j = 9; i < j; i++, j--).
+- x is Dog, (x as Dog).bark(), (x as? Dog)?.bark(), 7 as double. String::uppercase hands over a function by its name.
 - Text: "Hi $name, \${1 + 1}". println(a, b), print(x), ask("Question? ") gives a String. "12".toInt() gives Int?.
 - if (a) { } else { }; for (i in 1..5), 0..<n, 10 downTo 1 step 2; while; repeat(3) { }; when (x) { 1, 2 -> a; 3..9 -> b; else -> c }; cond ? a : b; x ?: other; x?.f(); x!!.
-- fun add(a: Int, b: Int = 1): Int = a + b. A program starts at fun main(), or is just a list of statements.
-- class Dog(name: String, var age: Int) { val x: Int = 1; fun f(): Int = age; mut fun birthday() { age += 1 } }. No "new": Dog("Rex", 3). Constructor parameters are fields. A function that changes its object needs "mut fun".
-- class B(n: Int) : A(n), SomeInterface { override fun f() ... super.f() }. One parent class, many interfaces. abstract, sealed, private, protected, static, data class, enum Shape { Circle(r: Float), Dot }.
-- Ownership instead of garbage collection: lists and objects have one owner. val b = a gives a away; use a.clone() for a copy. Parameters only look; fun f(mut l: List<Int>) changes and is called f(mut l); fun f(own l: List<Int>) keeps it and is called f(own l). You cannot change a list while a loop goes through it.
-- Errors: fun f(): Int throws String { throw "why" }; val n = try { f() } catch (e) { 0 }; "try f()" hands the error on in a function that throws too.
+- function add(a: Int, b: Int = 1): Int = a + b. A program starts at function main(), or is just a list of statements.
+- class Dog(name: String, var age: Int) { val x: Int = 1; function f(): Int = age; mutate function birthday() { age += 1 } }. No "new": Dog("Rex", 3). Constructor parameters are fields. A function that changes its object needs "mutate fun".
+- class B(n: Int) : A(n), SomeInterface { override function f() ... super.f() }. One parent class, many interfaces. abstract, sealed, private, protected, static, data class, enum Shape { Circle(r: Float), Dot }.
+- Ownership instead of garbage collection: lists and objects have one owner. val b = a gives a away; use a.clone() for a copy. Parameters only look; function f(mutate l: List<Int>) changes and is called f(mutate l); function f(own l: List<Int>) keeps it and is called f(own l). You cannot change a list while a loop goes through it.
+- Errors: function f(): Int throws String { throw "why" }; val n = try { f() } catch (e) { 0 }; "try f()" hands the error on in a function that throws too. throws A, B; catch (e: A | B). init throws String { } can refuse to make an object.
+- A class can have equals and hashCode (both), compareTo with ": Comparable", toString, iterator, plus, minus, get, set.
+- import collections: Queue (add, poll, peek), Stack (push, pop, peek), PriorityQueue, PriorityQueueBy(order), SortedMap, SortedSet. import time: Date(2026, 12, 24), Date.today(), DateTime.now(), plusDays, daysUntil, weekday, format("dd.MM.yyyy").
 - Lambdas: list.map { it * 2 }, .filter { x -> x > 1 }, .sum(), .sortedBy { it.age }. List building: [n * n for n in 1..5 if n % 2 == 0].
 - Tests: test "name" { assert(a == b, "message") }. import shapes uses shapes.xoco next to it.
 - Files: try readFile("a.txt"). Tasks: val t = spawn { work() }; t.wait(); Shared(value) for shared values.`;

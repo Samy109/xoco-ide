@@ -243,7 +243,7 @@ impl App {
         let mine = text(a, "code")?;
         // A piece with only tests in it runs those.
         let starts = |w: &str| mine.lines().any(|l| l.starts_with(w));
-        let tests = a["tests"].as_str().or(if starts("test \"") && !starts("fun main(") { Some("") } else { None });
+        let tests = a["tests"].as_str().or(if starts("test \"") && !starts("fun main(") && !starts("function main(") { Some("") } else { None });
         files::write(&file, &format!("{mine}\n{}", tests.unwrap_or("")))?;
         let c = compile_as(&file, Make { tests: tests.is_some(), ..Make::default() }, None)?;
         let lines = mine.lines().count();

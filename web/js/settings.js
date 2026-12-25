@@ -33,8 +33,8 @@ const row = (s, redraw) => el(".set" + (showAt === s.id ? ".flash" : ""), { "dat
 const plain = (name, redraw) => settings.filter(s => s.page === name).map(s => row(s, redraw));
 
 // ---- colors ----
-const colorNames = { kw: "Words of the language (`fun`, `if`)", str: "Text", esc: "Values inside text (`$name`)", num: "Numbers", com: "Comments", type: "Classes and types", fn: "Functions", prop: "Fields and properties", con: "Constants and cases", par: "Names of values", builtin: "Types that come with Xoco", op: "Operators and brackets", mut: "Values that can change" };
-const sample = '// A dog that gets tired\nclass Dog(name: String) {\n    var energy = 10\n\n    mut fun play(minutes: Int) {\n        energy -= minutes\n        println("$name has $energy left")\n    }\n}\n\nfun main() {\n    var rex = Dog("Rex")\n    rex.play(3)\n}';
+const colorNames = { kw: "Words of the language (`function`, `if`)", str: "Text", esc: "Values inside text (`$name`)", num: "Numbers", com: "Comments", type: "Classes and types", fn: "Functions", prop: "Fields and properties", con: "Constants and cases", par: "Names of values", builtin: "Types that come with Xoco", op: "Operators and brackets", mutate: "Values that can change" };
+const sample = '// A dog that gets tired\nclass Dog(name: String) {\n    var energy = 10\n\n    mutate function play(minutes: Int) {\n        energy -= minutes\n        println("$name has $energy left")\n    }\n}\n\nfunction main() {\n    var rex = Dog("Rex")\n    rex.play(3)\n}';
 function colors(redraw) {
   const code = (themes[get("theme")] || themes["Dark Chocolate"]).code, mineC = get("colors") || {}, show = el("pre.sample");
   monaco.editor.colorize(sample, "xoco", {}).then(h => show.innerHTML = h);

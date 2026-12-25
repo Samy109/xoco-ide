@@ -250,7 +250,10 @@ impl App {
                 let r = self.root()?;
                 files::tree(&r, &r, &mut 20_000).into()
             }
-            "read" => json!({ "text": files::read(&self.path(a)?)? }),
+            "read" => match xoco::driver::own_text(text(a, "path")?.as_ref()) {
+                Some(t) => json!({ "text": t, "readOnly": true }),
+                None => json!({ "text": files::read(&self.path(a)?)? }),
+            },
             "edit" => {
                 // The newest text of an open file, before it is saved.
                 let mut u = self.unsaved.hold();

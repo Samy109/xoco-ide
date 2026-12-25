@@ -56,6 +56,12 @@ impl<'a> Lines<'a> {
     }
 }
 
+/// What stands above something. A field between the `( )` of a class does not take the words about the class.
+fn above(t: &str, lo: usize, field: bool) -> String {
+    let line = &t[t[..lo].rfind('\n').map_or(0, |i| i + 1)..lo];
+    if field && line.contains("class ") { String::new() } else { ide::doc_above(t, lo) }
+}
+
 pub fn wordy(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
@@ -93,6 +99,13 @@ impl Drop for Forget {
     }
 }
 
+/// Modules that come with Xoco, and where they seem to be.
+pub const OWN_AT: &str = "<xoco>/";
+const OWN: &[(&str, &str)] = &[
+    ("collections", "`Queue`, `Stack`, `PriorityQueue`, `SortedMap` and `SortedSet`"),
+    ("time", "`Date` and `DateTime`, the calendar and the clock"),
+];
+
 impl App {
     fn texts(&self) -> Arc<HashMap<String, String>> {
         SEEN.with_borrow(|s| s.clone()).unwrap_or_else(|| Arc::new(self.unsaved.hold().clone()))
@@ -101,6 +114,9 @@ impl App {
     pub fn now(&self, rel: &str) -> Res<String> {
         if let Some(t) = self.texts().get(rel) {
             return Ok(t.clone());
+        }
+        if let Some(t) = xoco::driver::own_text(rel.as_ref()) {
+            return Ok(t.into());
         }
         files::read(&files::inside(&self.root()?, rel)?)
     }
@@ -134,7 +150,8 @@ impl App {
         let mut texts: HashMap<PathBuf, String> = self.texts().iter().map(|(p, t)| (root.join(p), t.clone())).collect();
         texts.extend(other.iter().map(|(p, t)| (root.join(p), t.clone())));
         let get = |p: &std::path::Path| texts.get(p).cloned();
-        front(&root.join(rel), &Ask { text: Some(&get), marks: true, mend: true, hole, tests: false })
+        let entry = if xoco::driver::own_text(rel.as_ref()).is_some() { PathBuf::from(rel) } else { root.join(rel) };
+        front(&entry, &Ask { text: Some(&get), marks: true, mend: true, hole, tests: false })
     }
 
     fn spot(&self, a: &Value) -> Res<(String, String, usize)> {
@@ -308,7 +325,7 @@ impl App {
             if matches!(s, Sym::Local(_) | Sym::Param(..) | Sym::Module(_)) {
                 return String::new();
             }
-            return ide::doc_above(&f.file(d.file).text, d.lo as usize);
+            return above(&f.file(d.file).text, d.lo as usize, matches!(s, Sym::Field(..)));
         }
         crate::help::find(&self.key_of(f, s)).unwrap_or_default()
     }
@@ -460,6 +477,9 @@ impl App {
     /// How often the declarations of a file are used, by line.
     fn counts(&self, a: &Value) -> Res<Value> {
         let rel = text(a, "path")?;
+        if xoco::driver::own_text(rel.as_ref()).is_some() {
+            return Ok(json!([]));
+        }
         let f = self.look(rel)?;
         let mut n: HashMap<u32, usize> = HashMap::new();
         for r in self.sources()? {
@@ -637,13 +657,13 @@ impl App {
         let line_start = t[..at].rfind('\n').map_or(0, |i| i + 1);
         let before = t[line_start..start].trim_start();
         let l = Lines::new(&t);
-        let reply = |o: Offers, words: Vec<Value>| -> Value {
-            let mut items: Vec<Value> = o.items.iter().map(|o| self.offer(o)).collect();
+        let reply = |f: Option<&Front>, o: Offers, words: Vec<Value>| -> Value {
+            let mut items: Vec<Value> = o.items.iter().map(|o| self.offer(f, o)).collect();
             items.extend(words);
             json!({ "from": l.pos(start).1, "to": l.pos(at).1, "end": l.pos(end).1, "line": l.pos(at).0, "kind": o.kind, "want": o.want, "of": o.of, "items": items })
         };
         if before.starts_with("import ") {
-            return Ok(reply(Offers::default(), self.importable(&rel, before.trim_start_matches("import ").trim())?));
+            return Ok(reply(None, Offers::default(), self.importable(&rel, before.trim_start_matches("import ").trim())?));
         }
         let place = ide::place(&t, start);
         if place == Place::Text {
@@ -657,12 +677,12 @@ impl App {
                 words.pop();
             }
             out.extend(words);
-            return Ok(reply(Offers::default(), out));
+            return Ok(reply(None, Offers::default(), out));
         }
         // A name for something new needs no suggestions of old ones.
         let prev = before.split_whitespace().last().unwrap_or("");
-        if matches!(prev, "val" | "var" | "fun" | "class" | "interface" | "object" | "enum" | "typealias") {
-            return Ok(reply(Offers::default(), new_names(prev, typed, &t[at..])));
+        if matches!(prev, "val" | "var" | "fun" | "function" | "class" | "interface" | "object" | "enum" | "typealias") {
+            return Ok(reply(None, Offers::default(), new_names(prev, typed, &t[at..])));
         }
         let mut code = t.clone();
         code.replace_range(at..end, "");
@@ -681,15 +701,25 @@ impl App {
         if matches!(o.kind, "names" | "types") && !typed.is_empty() && a["imports"] != false {
             words.extend(self.elsewhere(&rel, &t, typed, o.kind == "types")?);
         }
-        Ok(reply(o, words))
+        Ok(reply(Some(&f), o, words))
     }
-    fn offer(&self, o: &Offer) -> Value {
+    fn offer(&self, f: Option<&Front>, o: &Offer) -> Value {
+        // What somebody wrote above it comes before the help for something built in.
+        let doc = match (f, o.def.filter(|d| d.file != 0)) {
+            (Some(f), Some(d)) if !matches!(o.kind, "variable" | "parameter" | "module") => above(&f.file(d.file).text, d.lo as usize, o.kind == "field"),
+            _ => crate::help::find(&o.key).unwrap_or_default(),
+        };
         json!({ "label": o.label, "kind": o.kind, "detail": o.detail, "type": o.ty, "insert": o.insert, "key": o.key, "score": o.score, "fits": o.fits, "safe": o.safe,
-            "doc": crate::help::find(&o.key).unwrap_or_default(), "used": self.used(&o.key) })
+            "doc": doc, "used": self.used(&o.key) })
     }
     fn importable(&self, rel: &str, typed: &str) -> Res<Vec<Value>> {
         let here = rel.rsplit_once('/').map_or("", |x| x.0);
         let mut out = vec![];
+        if !typed.contains('.') {
+            for (n, about) in OWN {
+                out.push(json!({ "label": n, "kind": "module", "detail": "", "type": "comes with Xoco", "insert": n, "key": "", "score": 40, "doc": about }));
+            }
+        }
         for s in self.sources()? {
             if s == rel {
                 continue;
@@ -706,6 +736,7 @@ impl App {
     /// How another file is written after `import` in this one.
     pub fn import_name(&self, rel: &str, other: &str) -> String {
         let here = rel.rsplit_once('/').map_or(String::new(), |x| format!("{}/", x.0));
+        let other = other.strip_prefix(OWN_AT).unwrap_or(other);
         other.strip_prefix(&here).unwrap_or(other).trim_end_matches(".xoco").replace('/', ".")
     }
     /// Where a new `import` line goes, and what to write there.
@@ -741,7 +772,7 @@ impl App {
         have.retain(|h| (0..f.files.len() as u16).any(|i| direct.contains(&i) && self.rel_of(&f, i) == *h));
         let q = typed.to_lowercase();
         let mut out = vec![];
-        for s in self.sources()? {
+        for s in self.sources()?.into_iter().chain(OWN.iter().map(|m| format!("{OWN_AT}{}.xoco", m.0))) {
             if have.contains(&s) || s == rel {
                 continue;
             }
@@ -756,7 +787,7 @@ impl App {
                 let p = Lines::new(t).pos(e.lo);
                 let call = !types && matches!(n.kind, "class" | "function");
                 let insert = if !call { n.name.clone() } else if n.detail.starts_with("()") { format!("{}()", n.name) } else { format!("{}($0)", n.name) };
-                out.push(json!({ "label": n.name, "kind": n.kind, "detail": if types { "" } else { &n.detail }, "type": self.import_name(rel, &s), "insert": insert, "key": n.name, "score": 28, "doc": format!("From `{s}`, which will be imported."), "also": { "at": [p.0, p.1, p.0, p.1], "text": e.text } }));
+                out.push(json!({ "label": n.name, "kind": n.kind, "detail": if types { "" } else { &n.detail }, "type": self.import_name(rel, &s), "insert": insert, "key": n.name, "score": 28, "doc": if s.starts_with(OWN_AT) { format!("From `{}`, which comes with Xoco and will be imported.", self.import_name(rel, &s)) } else { format!("From `{s}`, which will be imported.") }, "also": { "at": [p.0, p.1, p.0, p.1], "text": e.text } }));
             }
         }
         Ok(out)
@@ -777,13 +808,13 @@ impl App {
             }
             let body = !matches!(x.ast.as_ref().map(|a| &a.body), Some(xoco::ast::FnBody::None));
             let ty = |t: &Ty| f.show(&t.subst(from, to));
-            let ps: Vec<String> = x.params.iter().map(|q| format!("{}{}: {}", match q.mode { xoco::ast::Mode::Mut => "mut ", xoco::ast::Mode::Own => "own ", _ => "" }, q.name, ty(&q.ty))).collect();
+            let ps: Vec<String> = x.params.iter().map(|q| format!("{}{}: {}", match q.mode { xoco::ast::Mode::Mut => "mutate ", xoco::ast::Mode::Own => "own ", _ => "" }, q.name, ty(&q.ty))).collect();
             let ret = x.ret.as_ref().map(ty).filter(|t| t != "Unit");
-            let mode = match x.self_mode { xoco::ast::Mode::Mut => "mut ", xoco::ast::Mode::Own => "own ", _ => "" };
+            let mode = match x.self_mode { xoco::ast::Mode::Mut => "mutate ", xoco::ast::Mode::Own => "own ", _ => "" };
             let head = if x.getter {
                 format!("override val {name}: {} get()", ret.clone().unwrap_or_default())
             } else {
-                format!("override {mode}fun {name}({}){}{}", ps.join(", "), ret.as_ref().map_or(String::new(), |r| format!(": {r}")), x.throws.as_ref().map_or(String::new(), |t| format!(" throws {}", ty(t))))
+                format!("override {mode}function {name}({}){}{}", ps.join(", "), ret.as_ref().map_or(String::new(), |r| format!(": {r}")), x.throws.as_ref().map_or(String::new(), |t| format!(" throws {}", ty(t))))
             };
             let call = format!("super.{name}({})", x.params.iter().map(|q| q.name.clone()).collect::<Vec<_>>().join(", "));
             let value = match (body && inherited && !x.getter, &ret) {
@@ -940,19 +971,19 @@ fn word(label: &str, doc: &str, insert: &str, score: i32) -> Value {
 
 fn keywords(place: Place, before: &str) -> Vec<Value> {
     let list: &[(&str, &str, i32)] = match place {
-        Place::Top => &[("fun", "fun ", 60), ("class", "class ", 58), ("val", "val ", 62), ("var", "var ", 55), ("import", "import ", 50), ("interface", "interface ", 45), ("enum", "enum ", 46), ("object", "object ", 40), ("data class", "data class ", 47), ("abstract class", "abstract class ", 40), ("sealed class", "sealed class ", 35), ("sealed interface", "sealed interface ", 35), ("typealias", "typealias ", 25), ("private", "private ", 35), ("async fun", "async fun ", 30), ("native class", "native class ", 8), ("native fun", "native fun ", 8), ("infix fun", "infix fun ", 15), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("test", "test \"$1\" {\n    $0\n}", 44), ("if", "if ($1) {\n    $0\n}", 50), ("for", "for ($1 in $2) {\n    $0\n}", 50), ("while", "while ($1) {\n    $0\n}", 45), ("when", "when ($1) {\n    $0\n}", 45), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 30)],
+        Place::Top => &[("function", "function ", 60), ("class", "class ", 58), ("val", "val ", 62), ("var", "var ", 55), ("import", "import ", 50), ("interface", "interface ", 45), ("enum", "enum ", 46), ("object", "object ", 40), ("data class", "data class ", 47), ("abstract class", "abstract class ", 40), ("sealed class", "sealed class ", 35), ("sealed interface", "sealed interface ", 35), ("typealias", "typealias ", 25), ("private", "private ", 35), ("async function", "async function ", 30), ("native class", "native class ", 8), ("native function", "native function ", 8), ("infix function", "infix function ", 15), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("test", "test \"$1\" {\n    $0\n}", 44), ("if", "if ($1) {\n    $0\n}", 50), ("for", "for ($1 in $2) {\n    $0\n}", 50), ("while", "while ($1) {\n    $0\n}", 45), ("when", "when ($1) {\n    $0\n}", 45), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 30)],
         Place::Body(k) => match k {
-            "interface" => &[("fun", "fun ", 60), ("val", "val ", 50), ("mut fun", "mut fun ", 45), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mut void", "mut void ", 31), ("static", "static ", 20)],
-            _ => &[("fun", "fun ", 60), ("override", "override ", 58), ("val", "val ", 57), ("var", "var ", 56), ("private", "private ", 50), ("mut fun", "mut fun ", 52), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mut void", "mut void ", 31), ("public", "public ", 10), ("own fun", "own fun ", 12), ("protected", "protected ", 30), ("static", "static ", 40), ("abstract", "abstract ", 30), ("final", "final ", 12), ("init", "init {\n    $0\n}", 35), ("constructor", "constructor($1) : this($0)", 25), ("class", "class ", 20), ("inner class", "inner class ", 18), ("enum", "enum ", 20), ("async fun", "async fun ", 18), ("val by lazy", "val $1: $2 by lazy { $0 }", 16)],
+            "interface" => &[("function", "function ", 60), ("val", "val ", 50), ("mutate function", "mutate function ", 45), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mutate void", "mutate void ", 31), ("static", "static ", 20)],
+            _ => &[("function", "function ", 60), ("override", "override ", 58), ("val", "val ", 57), ("var", "var ", 56), ("private", "private ", 50), ("mutate function", "mutate function ", 52), ("void", "void ", 34), ("int", "int ", 33), ("boolean", "boolean ", 33), ("double", "double ", 32), ("mutate void", "mutate void ", 31), ("public", "public ", 10), ("own function", "own function ", 12), ("protected", "protected ", 30), ("static", "static ", 40), ("abstract", "abstract ", 30), ("final", "final ", 12), ("init", "init {\n    $0\n}", 35), ("init throws", "init throws $1 {\n    $0\n}", 9), ("late var", "late var $1: $0", 14), ("constructor", "constructor($1) : this($0)", 25), ("class", "class ", 20), ("inner class", "inner class ", 18), ("enum", "enum ", 20), ("async function", "async function ", 18), ("val by lazy", "val $1: $2 by lazy { $0 }", 16)],
         },
-        Place::Statement => &[("val", "val ", 62), ("var", "var ", 60), ("if", "if ($1) {\n    $0\n}", 61), ("for", "for ($1 in $2) {\n    $0\n}", 59), ("while", "while ($1) {\n    $0\n}", 55), ("when", "when ($1) {\n    $0\n}", 56), ("return", "return ", 58), ("break", "break", 40), ("continue", "continue", 40), ("throw", "throw ", 40), ("yield", "yield ", 24), ("int", "int ", 20), ("boolean", "boolean ", 20), ("double", "double ", 19), ("await", "await ", 26), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 42), ("do", "do {\n    $0\n} while ($1)", 25), ("fun", "fun ", 25), ("true", "true", 12), ("false", "false", 12), ("null", "null", 12)],
+        Place::Statement => &[("val", "val ", 62), ("var", "var ", 60), ("if", "if ($1) {\n    $0\n}", 61), ("for", "for ($1 in $2) {\n    $0\n}", 59), ("while", "while ($1) {\n    $0\n}", 55), ("when", "when ($1) {\n    $0\n}", 56), ("return", "return ", 58), ("break", "break", 40), ("continue", "continue", 40), ("throw", "throw ", 40), ("yield", "yield ", 24), ("int", "int ", 20), ("boolean", "boolean ", 20), ("double", "double ", 19), ("await", "await ", 26), ("try", "try {\n    $1\n} catch (e) {\n    $0\n}", 42), ("do", "do {\n    $0\n} while ($1)", 25), ("function", "function ", 25), ("true", "true", 12), ("false", "false", 12), ("null", "null", 12)],
         Place::Case => &[("else", "else -> $0", 50), ("is", "is ", 40), ("in", "in ", 40), ("null", "null -> $0", 25)],
-        _ => &[("if", "if ($1) $2 else $0", 42), ("when", "when ($1) {\n    $0\n}", 41), ("true", "true", 40), ("false", "false", 40), ("null", "null", 38), ("try", "try ", 30), ("in", "in ", 20), ("is", "is ", 20), ("own", "own ", 15), ("mut", "mut ", 15), ("else", "else ", 35), ("await", "await ", 30), ("object :", "object : $1 {\n    $0\n}", 12)],
+        _ => &[("if", "if ($1) $2 else $0", 42), ("when", "when ($1) {\n    $0\n}", 41), ("true", "true", 40), ("false", "false", 40), ("null", "null", 38), ("try", "try ", 30), ("in", "in ", 20), ("is", "is ", 20), ("as", "as ", 18), ("own", "own ", 15), ("mutate", "mutate ", 15), ("else", "else ", 35), ("await", "await ", 30), ("object :", "object : $1 {\n    $0\n}", 12)],
     };
-    // After `private ` a class body goes on with `fun`, `val`, ...
+    // After `private ` a class body goes on with `function`, `val`, ...
     let said: Vec<&str> = before.split_whitespace().collect();
     let modified = matches!(place, Place::Body(_) | Place::Top) && !said.is_empty();
-    list.iter().filter(|w| !modified || (matches!(w.0, "fun" | "val" | "var" | "class" | "mut fun" | "void" | "int" | "boolean" | "double" | "mut void" | "enum" | "interface" | "object" | "async fun" | "inner class" | "native class" | "native fun") && !said.contains(&w.0))).map(|w| word(w.0, "", w.1, w.2)).collect()
+    list.iter().filter(|w| !modified || (matches!(w.0, "function" | "val" | "var" | "class" | "mutate function" | "void" | "int" | "boolean" | "double" | "mutate void" | "enum" | "interface" | "object" | "async function" | "inner class" | "native class" | "native function") && !said.contains(&w.0))).map(|w| word(w.0, "", w.1, w.2)).collect()
 }
 
 /// `val dogList|` : names made from the type or value behind it.

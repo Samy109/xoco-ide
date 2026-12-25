@@ -36,11 +36,11 @@ export function options() {
 
 export async function load(path) {
   if (files.has(path)) return files.get(path);
-  const { text } = await api("read", { path });
+  const { text, readOnly } = await api("read", { path });
   if (files.has(path)) return files.get(path);
   const m = monaco.editor.createModel(text, language(path), uri(path));
   m.setEOL(text.includes("\r\n") ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF);
-  const f = { path, model: m, saved: m.getAlternativeVersionId(), disk: m.getValue() };
+  const f = { path, model: m, saved: m.getAlternativeVersionId(), disk: m.getValue(), readOnly };
   files.set(path, f);
   const send = later(() => files.get(f.path) === f && isDirty(f) && api("edit", { path: f.path, text: m.getValue() }).catch(() => {}), 80);
   const auto = later(() => { if (get("autosave") === "delay" && files.get(f.path) === f && isDirty(f)) save(f.path, true).catch(fail); }, 1200);
