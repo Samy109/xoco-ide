@@ -80,7 +80,7 @@ add("Learning", "tips", "Show a tip when the IDE starts", true);
 add("Learning", "explain", "Offer an explanation for every mistake", true);
 
 choice("AI assistant", "ai.kind", "Service", "off", { off: "Off", ollama: "Ollama (runs on this computer)", anthropic: "Claude (Anthropic)" }, { help: "With Ollama nothing leaves this computer. With Claude, your question and the code you choose to include are sent to Anthropic." });
-add("AI assistant", "ai.model", "Model", "", "string", { help: "Empty picks a sensible one" });
+add("AI assistant", "ai.model", "Model", "", "string", { help: "Empty picks a sensible one: with Ollama the Xoco tutor, if you have it" });
 add("AI assistant", "ai.url", "Address of Ollama", "http://127.0.0.1:11434", "string");
 add("AI assistant", "ai.room", "How much the model keeps in mind", 32768, "number", { min: 2048, max: 1048576, step: 1024, help: "In tokens, which are pieces of words. More needs more memory" });
 choice("AI assistant", "ai.effort", "How hard Claude thinks", "medium", { low: "Little: fast and cheap", medium: "Normal", high: "Hard", max: "As hard as it can" });

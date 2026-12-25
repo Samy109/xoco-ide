@@ -14,7 +14,7 @@ let last = Date.now() % 1e9; const waiting = new Map();
 on("ai", e => { const w = waiting.get(e.id); if (!w) return; if (e.text != null) return w.text?.(e.text); waiting.delete(e.id); e.error ? w.no(new Error(e.error)) : w.yes(e.done); });
 on("lost", () => { for (const [id, w] of waiting) { waiting.delete(id); w.no(new Error("The connection was lost.")); } });
 /** { promise, stop }. The promise gives { content, stop, usage, model }, or null when it was stopped. */
-function send(body, { model = get("ai.model"), effort = get("ai.effort"), text } = {}) {
+function send(body, { model = get("ai.model"), effort = get("ai.effort"), room = get("ai.room"), text } = {}) {
   const id = ++last, b = { max_tokens: 64000, ...body };
   if (kind() === "anthropic") {
     const m = model || "claude-opus-5-6", old = /haiku-4|sonnet-4-5|opus-4-5|opus-4-1|claude-3/.test(m); // these know no effort
@@ -22,7 +22,7 @@ function send(body, { model = get("ai.model"), effort = get("ai.effort"), text }
     b.cache_control = { type: "ephemeral" };
   }
   let yes, no; const promise = new Promise((y, n) => { yes = y; no = n; }); waiting.set(id, { yes, no, text });
-  api("ai.send", { id, kind: kind(), url: get("ai.url"), room: get("ai.room"), model, body: b }).catch(e => { if (waiting.delete(id)) no(e); });
+  api("ai.send", { id, kind: kind(), url: get("ai.url"), room, model, body: b }).catch(e => { if (waiting.delete(id)) no(e); });
   return { promise, stop: () => { if (waiting.delete(id)) { api("ai.stop", { id }).catch(() => {}); yes(null); } } };
 }
 const said = c => c.filter(b => b.type === "text").map(b => b.text).join("");
@@ -42,7 +42,7 @@ const short = `Xoco in short. It looks like Kotlin with the structure of Java. F
 - Text: "Hi $name, \${1 + 1}". println(a, b), print(x), ask("Question? ") gives a String. "12".toInt() gives Int?.
 - if (a) { } else { }; for (i in 1..5), 0..<n, 10 downTo 1 step 2; while; repeat(3) { }; when (x) { 1, 2 -> a; 3..9 -> b; else -> c }; cond ? a : b; x ?: other; x?.f(); x!!.
 - function add(a: Int, b: Int = 1): Int = a + b. A program starts at function main(), or is just a list of statements.
-- class Dog(name: String, var age: Int) { val x: Int = 1; function f(): Int = age; mutate function birthday() { age += 1 } }. No "new": Dog("Rex", 3). Constructor parameters are fields. A function that changes its object needs "mutate fun".
+- class Dog(name: String, var age: Int) { val x: Int = 1; function f(): Int = age; mutate function birthday() { age += 1 } }. No "new": Dog("Rex", 3). Constructor parameters are fields. A function that changes its object needs "mutate function".
 - class B(n: Int) : A(n), SomeInterface { override function f() ... super.f() }. One parent class, many interfaces. abstract, sealed, private, protected, static, data class, enum Shape { Circle(r: Float), Dot }.
 - Ownership instead of garbage collection: lists and objects have one owner. val b = a gives a away; use a.clone() for a copy. Parameters only look; function f(mutate l: List<Int>) changes and is called f(mutate l); function f(own l: List<Int>) keeps it and is called f(own l). You cannot change a list while a loop goes through it.
 - Errors: function f(): Int throws String { throw "why" }; val n = try { f() } catch (e) { 0 }; "try f()" hands the error on in a function that throws too. throws A, B; catch (e: A | B). init throws String { } can refuse to make an object.
@@ -136,13 +136,14 @@ async function along() {
 /** Ask something in the window. `show` is what the user sees of a long question. */
 async function question(text, show) {
   if (off()) { toggle("ai", true); return draw(); } if (working) return toast("The assistant is still busy with the last question."); toggle("ai", true); text = text.trim(); if (!text) return;
-  if (talk.kind !== kind()) { talk = fresh(); seen.clear(); }
-  working = { stop: () => {}, off: false }; const { parts, names } = await along(); talk.title ||= (show || text).slice(0, 60);
-  const start = talk.messages.length, start2 = talk.shown.length; talk.messages.push({ role: "user", content: [...parts.map(t => ({ type: "text", text: t })), { type: "text", text }] }); talk.shown.push({ me: show || text, with: names }); draw(); await go(start, start2); store();
+  working = { stop: () => {}, off: false }; await who(); if (talk.kind !== kind() || talk.messages.length && !!talk.tutor !== teacher) { talk = fresh(); seen.clear(); } talk.tutor = teacher;
+  const { parts, names } = teacher ? await page(text) : await along(); talk.title ||= (show || text).slice(0, 60);
+  const start = talk.messages.length, start2 = talk.shown.length; talk.messages.push({ role: "user", content: teacher ? [text, ...parts].join("\n\n") : [...parts.map(t => ({ type: "text", text: t })), { type: "text", text }] }); talk.shown.push({ me: show || text, with: names }); draw(); await go(start, start2); store();
 }
 async function go(start, start2) {
   let halt; const sign = new Promise(r => halt = r), me = working; me.stop = () => { me.off = true; me.now?.stop(); me.no?.(); halt("stopped"); };
   try {
+    if (talk.tutor) { await teach(me); if (me.off) talk.shown.push({ note: "Stopped." }); return; }
     talk.system ??= await system();
     for (let n = 0; n < 60 && !me.off; n++) {
       let live = { say: "" }; talk.shown.push(live); me.state = "Thinking"; me.from = Date.now(); draw();
@@ -159,6 +160,39 @@ async function go(start, start2) {
     if (me.off) talk.shown.push({ note: "Stopped." });
   } catch (e) { talk.shown = talk.shown.filter(x => x.say !== ""); talk.shown.push({ note: e.message || String(e), bad: true, again: true }); }
   finally { working = null; draw(); store(); if (!isShown("ai")) toast("The assistant is done.", "good", [["Look", () => toggle("ai", true)]]); }
+}
+// ---- the tutor of Xoco, a small model that runs on this computer ----
+/** It learned the language itself, so it gets these words and no guide. It has no tools: the IDE tries its programs instead. */
+const tutorial = "You are the Xoco tutor. You help people learn the programming language Xoco. Use plain words and short sentences. Put code in blocks marked ```xoco. When somebody asks for a hint, do not give the whole answer.";
+let teacher = false; const isTutor = n => /^xoco-tutor/.test(n);
+async function who() { const m = get("ai.model"); return teacher = kind() === "ollama" && (m ? isTutor(m) : (await api("ai.models", { kind: "ollama", url: get("ai.url") }).catch(() => [])).some(isTutor)); }
+/** The code that goes with a question, if the question is about it. */
+async function page(text) {
+  const parts = [], names = [], add = (n, t) => { names.push(n); parts.push("```xoco\n" + cut(t.trim(), 6000) + "\n```"); }, p = ed.current(), m = ed.model();
+  if (withFile && p?.endsWith(".xoco") && m && ed.files.has(p)) {
+    const s = ed.editor().getSelection(), some = !s.isEmpty();
+    if (some || /\b(this|my|file|line|selected|mistakes?|errors?|wrong)\b/i.test(text)) {
+      add(some ? `${base(p)}, lines ${s.startLineNumber}–${s.endLineNumber}` : base(p), some ? m.getValueInRange(s) : m.getValue()); const bad = (ed.files.get(p).problems || []).filter(x => x.sev === "error").slice(0, 3); if (bad.length) parts.push("I get this message:\n\n```\n" + listed(bad) + "\n```");
+    }
+  }
+  for (const f of extra) if (f !== p || !names.length) { const t = await textOf(f).catch(() => null); if (t != null) add(base(f), t); } extra = []; return { parts, names };
+}
+/** What the compiler says about the last program in an answer: null if there is nothing to judge, "" if it is right. */
+async function judged(say) {
+  const code = [...say.matchAll(/```(?:xoco)?[ \t]*\n([\s\S]*?)```/g)].at(-1)?.[1]; if (!code?.trim()) return null;
+  const r = await api("tryRun", { code, only: "check" }).catch(() => null); if (!r) return null; if (!r.codes.length) return "";
+  // A piece of a program may use names from the rest of it, and an import may mean a file of the project.
+  if (/^\s*import /m.test(code) || !/\bmain\s*\(/.test(code) && r.codes.some(c => c.startsWith("unknown"))) return null; return plain(r.said).trim();
+}
+async function teach(me) {
+  const ms = talk.messages.slice(-5);
+  for (let n = 0; !me.off; n++) {
+    const live = { say: "" }; talk.shown.push(live); me.state = n ? "Trying again" : "Thinking"; me.from = Date.now(); draw();
+    const ask = me.now = send({ system: tutorial, messages: ms, think: false }, { room: 8192, text: t => { live.say += t; me.state = null; paint(live); } }), r = await ask.promise; me.now = null; if (!r) return;
+    talk.model = r.model; live.say = said(r.content); if (!live.say) throw new Error("The tutor gave no answer."); me.state = "Checking the code"; me.from = Date.now(); draw(); const bad = await judged(live.say); me.state = null; if (me.off) return;
+    if (bad && n < 2) { talk.shown.splice(talk.shown.indexOf(live), 1, { step: "Had a mistake: trying again", icon: "checklist", state: "no", out: bad }); ms.push({ role: "assistant", content: live.say }, { role: "user", content: "The compiler says:\n\n```\n" + bad.slice(0, 1500) + "\n```\n\nShow the whole corrected program." }); continue; }
+    talk.messages.push({ role: "assistant", content: live.say }); if (bad != null) talk.shown.push(bad ? { step: "Careful: still has a mistake", icon: "checklist", state: "bad", out: bad, open: true } : { step: "The compiler accepts this code", icon: "checklist", state: "good" }); return;
+  }
 }
 const looks = { list_files: ["list-tree", () => "Looked at the files"], read_file: ["eye", x => `Read ${x.path}${x.from ? `, line ${x.from}–${x.to || "end"}` : ""}`], search: ["search", x => `Searched for “${x.text}”`], look_up: ["library", x => `Looked up “${x.word}”`], check: ["checklist", x => `Checked ${x.path || "the project"}`], edit_file: ["edit", x => `Change ${x.path}`], write_file: ["new-file", x => `Write ${x.path}`], run_program: ["play", x => `Run ${x.path}`], run_tests: ["beaker", x => `Run the tests${x.path ? ` in ${x.path}` : ""}`] };
 /** Carry out one tool and give back its result for the model. */
@@ -215,10 +249,11 @@ let timer = 0, soon = false;
 function paint(live) { if (soon || !ui) return; soon = true; setTimeout(() => { soon = false; if (!ui) return; const stick = bottom(); live.node ? live.node.isConnected && live.node.replaceWith(live.node = row(live)) : draw(); foot(); if (stick) ui.list.scrollTop = 1e9; }, 60); }
 const bottom = () => ui.list.scrollHeight - ui.list.scrollTop - ui.list.clientHeight < 60;
 const starts = [["Explain this file", "comment-discussion", "Explain what this file does, step by step."], ["Find and repair the mistakes", "bug", "Find the mistakes in this file and repair them."], ["Write tests for it", "beaker", "Write good tests for this file, in a file of their own, and run them."], ["Give me an exercise", "mortar-board", "Give me a small Xoco exercise that fits what I can do, judging by this project. Do not give the solution. Check my answer when I say that I am done."], ["Build a small game with me", "rocket", "Help me build a small text game in Xoco. Ask me first which kind of game I would like."]];
+const lessons = [["What is wrong with my program?", "bug", "What is wrong with my program?"], ["Explain this file", "comment-discussion", "Explain this file in plain words."], ["Show me a class", "symbol-class", "Show me a small example of a class with a field that changes."], ["When does a value move?", "library", "When does a list move to another name, and when do I use clone?"], ["Give me an exercise", "mortar-board", "Give me a small Xoco exercise. Do not give the solution."]];
 function draw() {
   drawSpot(); if (!ui) return; const stick = bottom(); foot();
   if (off()) return clear(ui.list, el(".empty", {}, el("p.bigicon", {}, icon("sparkle")), el("p", {}, "An assistant can explain code, find mistakes, and write or change programs together with you."), el("p", {}, "It is off until you choose a service: Ollama runs on your own computer and is free, and Claude is a strong model from Anthropic that you pay for by use."), el("button.btn.main", { onclick: setup }, "Choose a service")));
-  if (!talk.shown.length) return clear(ui.list, el(".empty", {}, el("p.bigicon", {}, icon("sparkle")), el("p", {}, `What shall we make? ${name()} sees the file that is open, and asks before it changes something.`)), starts.map(([t, i, q]) => el("button.card", { style: "display:flex;gap:9px;align-items:center;width:100%;margin-bottom:8px;padding:9px 12px", onclick: () => question(q, t) }, icon(i, "dim"), t)));
+  if (!talk.shown.length) return clear(ui.list, el(".empty", {}, el("p.bigicon", {}, icon("sparkle")), el("p", {}, teacher ? "Ask the tutor anything about Xoco. It explains and shows examples, and the compiler checks its code before you use it." : `What shall we make? ${name()} sees the file that is open, and asks before it changes something.`)), (teacher ? lessons : starts).map(([t, i, q]) => el("button.card", { style: "display:flex;gap:9px;align-items:center;width:100%;margin-bottom:8px;padding:9px 12px", onclick: () => question(q, t) }, icon(i, "dim"), t)));
   clear(ui.list, talk.shown.map(s => { const n = row(s); if ("say" in s) Object.defineProperty(s, "node", { value: n, writable: true, configurable: true, enumerable: false }); return n; }), working?.state ? el(".thinking", {}, icon("loading~spin"), working.state + "…", working.clock = el("span")) : null); if (stick || working) ui.list.scrollTop = 1e9;
 }
 setInterval(() => { if (working?.clock && working.state) { const s = Math.round((Date.now() - working.from) / 1000); if (s > 4) working.clock.textContent = s + " s"; } }, 1000);
@@ -226,7 +261,7 @@ const drawSpot = () => setStatus("ai", off() || !S.project ? null : name(), work
 function foot() {
   if (!ui) return; const p = ed.current(), s = ed.editor()?.getSelection(), n = s && !s.isEmpty() ? s.endLineNumber - s.startLineNumber + 1 : 0; ui.foot.style.display = off() ? "none" : "";
   clear(ui.chips, p ? el("button.chip" + (withFile ? ".on" : ""), { title: withFile ? "The assistant sees this file. Click to leave it out." : "The assistant does not see this file. Click to add it.", onclick: () => { withFile = !withFile; foot(); } }, icon(withFile ? "eye" : "eye-closed"), el("span.clip", {}, base(p) + (n && withFile ? `, ${plural(n, "line")}` : ""))) : null, extra.map(f => el("button.chip.on", { title: `Leave out ${f}`, onclick: () => { extra = extra.filter(y => y !== f); foot(); } }, el("span.clip", {}, base(f)), icon("close"))), el("button.chip", { title: "Add a file (or type @)", onclick: () => attach() }, icon("add")));
-  clear(ui.acts, el("span.dim.grow.clip", { style: "font-size:12px", title: "Tokens are pieces of words. The first number was read, the second one written." }, talk.used[1] ? `${(talk.model || "").replace("claude-", "")} · ${num(talk.used[0])} read, ${num(talk.used[1])} written` : name()), working ? el("button.btn", { onclick: () => working?.stop() }, icon("debug-stop", "red"), " Stop") : el("button.btn.main", { onclick: sendIt }, "Send"));
+  clear(ui.acts, el("span.dim.grow.clip", { style: "font-size:12px", title: "Tokens are pieces of words. The first number was read, the second one written." }, talk.used[1] ? `${(talk.model || "").replace("claude-", "")} · ${num(talk.used[0])} read, ${num(talk.used[1])} written` : teacher ? "Xoco tutor" : name()), working ? el("button.btn", { onclick: () => working?.stop() }, icon("debug-stop", "red"), " Stop") : el("button.btn.main", { onclick: sendIt }, "Send"));
 }
 const num = n => n > 999999 ? (n / 1e6).toFixed(1) + "M" : n > 999 ? (n / 1000).toFixed(1) + "k" : n;
 const attach = typed => pick({ hint: "Which file should go along?", find: async t => tree().map(f => [f, fits(f, t)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 60).map(([f]) => ({ label: base(f), note: dir(f), icon: "file", run: () => { if (!extra.includes(f)) extra.push(f); if (typed) ui.input.value = ui.input.value.replace(/@$/, ""); foot(); ui.input.focus(); } })) });
@@ -241,9 +276,9 @@ function whole() { const m = talk.messages.at(-1); if (m?.role === "assistant") 
 tool("ai", "Assistant", "sparkle", "right", () => {
   ui = { list: el(".body.chat"), chips: el(".chips"), acts: el(".row", { style: "margin-top:6px" }) }; ui.input = el("textarea", { rows: 2, placeholder: "Ask something, or say what to make…", "aria-label": "Your question", oninput: e => { grow(); if (e.data === "@") attach(true); }, onkeydown: e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendIt(); } if (e.key === "Escape" && working) { e.preventDefault(); working.stop(); } } });
   ui.foot = el(".asker", {}, el(".box", {}, ui.chips, ui.input), ui.acts); const t = el(".tool", {}, el("header", {}, el("b.grow", {}, "Assistant"), ib("add", "New talk", newTalk), ib("history", "Earlier talks", e => older(e.currentTarget).catch(fail)), ib("gear", "Settings of the assistant", setup)), ui.list, ui.foot); draw(); return t;
-}, { key: { idea: "Alt+A", code: "Ctrl+Alt+I" }, shown: () => { draw(); if (!off()) setTimeout(() => ui.input.focus()); } });
+}, { key: { idea: "Alt+A", code: "Ctrl+Alt+I" }, shown: () => { draw(); who().then(draw); if (!off()) setTimeout(() => ui.input.focus()); } });
 
-const soonFoot = later(foot, 120); for (const e of ["active", "cursor", "selection"]) on(e, soonFoot); on("aiKey", draw); on("setting", id => { if (/^(ai\.|\*)/.test(id)) draw(); });
+const soonFoot = later(foot, 120); for (const e of ["active", "cursor", "selection"]) on(e, soonFoot); on("aiKey", draw); on("setting", id => { if (/^(ai\.|\*)/.test(id)) { draw(); who().then(draw); } });
 on("project", () => { working?.stop(); talk = fresh(); seen.clear(); extra = []; freeRun = false; setTimeout(draw); }); on("topbar", drawSpot); on("leaving", () => working?.stop());
 
 // ---- commands ----

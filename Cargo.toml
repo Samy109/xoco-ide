@@ -8,7 +8,7 @@ repository = "https://github.com/Samy109/xoco-ide"
 description = "The Xoco IDE"
 
 [dependencies]
-xoco = { git = "https://github.com/Samy109/xoco", rev = "6ca8a317345b03dd87e776e10d5e48f7a5bcdf85" }
+xoco = { git = "https://github.com/Samy109/xoco", tag = "v0.1.0" }
 serde_json = { version = "1", features = ["preserve_order"] }
 anthropic = "0.5.0"
 tokio = { version = "1.55.0", features = ["rt-multi-thread"] }

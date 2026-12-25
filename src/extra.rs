@@ -182,6 +182,9 @@ fn for_ollama(body: &Value, model: &str, room: u64) -> Value {
         }
     }
     let mut v = json!({ "model": model, "messages": out, "stream": true, "options": { "num_ctx": room } });
+    if let Some(t) = body["think"].as_bool() {
+        v["think"] = t.into();
+    }
     let tools: Vec<Value> = body["tools"].as_array().into_iter().flatten().map(|t| json!({ "type": "function", "function": { "name": t["name"], "description": t["description"], "parameters": t["input_schema"] } })).collect();
     if !tools.is_empty() {
         v["tools"] = tools.into();
@@ -189,7 +192,9 @@ fn for_ollama(body: &Value, model: &str, room: u64) -> Value {
     v
 }
 fn local(app: &App, id: u64, url: &str, model: &str, body: &Value, room: u64) -> Res<Value> {
-    let model = if model.is_empty() { ollama_models(url)?.into_iter().next().ok_or("Ollama has no model yet. Get one in a terminal, for example with: ollama pull qwen3")? } else { model.to_string() };
+    // The tutor of Xoco comes first, if it is there.
+    let first = |all: Vec<String>| all.iter().find(|n| n.starts_with("xoco-tutor")).or(all.first()).cloned();
+    let model = if model.is_empty() { first(ollama_models(url)?).ok_or("Ollama has no model yet. Get one in a terminal, for example with: ollama pull qwen3")? } else { model.to_string() };
     let (mut said, mut calls, mut n) = (String::new(), vec![], 0);
     let gone = || ASKED.hold().as_ref().is_none_or(|a| !a.contains_key(&id));
     ollama(url, "/api/chat", Some(&for_ollama(body, &model, room)), &mut |v| {
@@ -243,10 +248,16 @@ impl App {
         let mine = text(a, "code")?;
         // A piece with only tests in it runs those.
         let starts = |w: &str| mine.lines().any(|l| l.starts_with(w));
-        let tests = a["tests"].as_str().or(if starts("test \"") && !starts("fun main(") && !starts("function main(") { Some("") } else { None });
+        let tests = a["tests"].as_str().or(if starts("test \"") && !["fun", "function", "void"].iter().any(|w| starts(&format!("{w} main("))) { Some("") } else { None });
         files::write(&file, &format!("{mine}\n{}", tests.unwrap_or("")))?;
         let c = compile_as(&file, Make { tests: tests.is_some(), ..Make::default() }, None)?;
         let lines = mine.lines().count();
+        // Only look for mistakes, and say them the way the compiler does.
+        if a["only"] == "check" {
+            let bad: Vec<_> = c.diags.iter().filter(|d| d.sev == xoco::diag::Severity::Error).collect();
+            let said: Vec<String> = bad.iter().map(|d| d.render(&c.files).lines().map(|l| if l.trim_start().starts_with("-->") { format!("  --> program.xoco{}", l.rfind(".xoco").map_or("", |i| &l[i + 5..])) } else { l.to_string() }).collect::<Vec<_>>().join("\n")).collect();
+            return Ok(json!({ "codes": bad.iter().map(|d| d.code).collect::<Vec<_>>(), "said": said.join("\n\n") }));
+        }
         if failed(&c.diags) || c.code.is_none() {
             let all: Vec<Value> = c.diags.iter().filter(|d| d.sev == xoco::diag::Severity::Error).map(|d| {
                 let line = c.files[d.span.file as usize].text[..d.span.lo as usize].matches('\n').count() + 1;
