@@ -177,19 +177,23 @@ async function page(text) {
   }
   for (const f of extra) if (f !== p || !names.length) { const t = await textOf(f).catch(() => null); if (t != null) add(base(f), t); } extra = []; return { parts, names };
 }
+const programs = say => [...say.matchAll(/```(?:xoco)?[ \t]*\n([\s\S]*?)```/g)];
 /** What the compiler says about the last program in an answer: null if there is nothing to judge, "" if it is right. */
 async function judged(say) {
-  const code = [...say.matchAll(/```(?:xoco)?[ \t]*\n([\s\S]*?)```/g)].at(-1)?.[1]; if (!code?.trim()) return null;
+  const code = programs(say).at(-1)?.[1]; if (!code?.trim()) return null;
   const r = await api("tryRun", { code, only: "check" }).catch(() => null); if (!r) return null; if (!r.codes.length) return "";
   // A piece of a program may use names from the rest of it, and an import may mean a file of the project.
   if (/^\s*import /m.test(code) || !/\bmain\s*\(/.test(code) && r.codes.some(c => c.startsWith("unknown"))) return null; return plain(r.said).trim();
 }
 async function teach(me) {
-  const ms = talk.messages.slice(-5);
+  const ms = talk.messages.slice(-5); let first = "";
   for (let n = 0; !me.off; n++) {
     const live = { say: "" }; talk.shown.push(live); me.state = n ? "Trying again" : "Thinking"; me.from = Date.now(); draw();
     const ask = me.now = send({ system: tutorial, messages: ms, think: false }, { room: 8192, text: t => { live.say += t; me.state = null; paint(live); } }), r = await ask.promise; me.now = null; if (!r) return;
     talk.model = r.model; live.say = said(r.content); if (!live.say) throw new Error("The tutor gave no answer."); me.state = "Checking the code"; me.from = Date.now(); draw(); const bad = await judged(live.say); me.state = null; if (me.off) return;
+    // The first answer explains what was asked, and the later ones only the mistake: so it stays, with the program that works.
+    if (n && bad === "") { const old = programs(first).at(-1); live.say = first.slice(0, old.index) + programs(live.say).at(-1)[0] + first.slice(old.index + old[0].length); }
+    first ||= live.say;
     if (bad && n < 2) { talk.shown.splice(talk.shown.indexOf(live), 1, { step: "Had a mistake: trying again", icon: "checklist", state: "no", out: bad }); ms.push({ role: "assistant", content: live.say }, { role: "user", content: "The compiler says:\n\n```\n" + bad.slice(0, 1500) + "\n```\n\nShow the whole corrected program." }); continue; }
     talk.messages.push({ role: "assistant", content: live.say }); if (bad != null) talk.shown.push(bad ? { step: "Careful: still has a mistake", icon: "checklist", state: "bad", out: bad, open: true } : { step: "The compiler accepts this code", icon: "checklist", state: "good" }); return;
   }
