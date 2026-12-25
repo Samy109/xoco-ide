@@ -182,8 +182,14 @@ gone: **File menu › Local history** and **Bring back a deleted file**.
 
 ## Learn
 
-The Learn window has a course with 45 lessons. Each ends with an exercise that checks itself, and
-gives a hint or the answer if you ask. Next to it are the guide of the language, examples to copy,
+The Learn window has a course with 51 lessons, from the first `println` to windows, games and 3D. Each
+has an exercise that checks itself, with a hint or the answer if you ask, and a few questions. A wrong
+answer can be tried again; the score counts the first try.
+
+At the end comes **the Project**: in ten steps you build Xoco Finance, a whole program with a window,
+charts, a file and several threads. Whoever finishes it gets a certificate, which is only for fun.
+
+Next to the course are the guide of the language, examples to copy,
 and everything that is built in.
 
 ## Assistant

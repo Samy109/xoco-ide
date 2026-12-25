@@ -892,7 +892,7 @@ impl App {
                     let first = toks[k].span.lo as usize;
                     if toks[k].nl || k == 0 { at = line_start(&t, first) }
                     let pad = indent_at(&t, first);
-                    if t[at..first].trim().is_empty() {
+                    if t.get(at..first).is_some_and(|x| x.trim().is_empty()) {
                         edits.push(ed(at, at, format!("{pad}val {name} = {code}{nl}")));
                     } else {
                         edits.push(ed(first, first, format!("val {name} = {code}; ")));

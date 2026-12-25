@@ -106,6 +106,7 @@ pub const OWN_AT: &str = "<xoco>/";
 const OWN: &[(&str, &str)] = &[
     ("collections", "`Queue`, `Stack`, `PriorityQueue`, `SortedMap` and `SortedSet`"),
     ("time", "`Date` and `DateTime`, the calendar and the clock"),
+    ("ui", "`Window` with buttons and fields, `Canvas` for 2D, `World` for 3D"),
 ];
 
 impl App {

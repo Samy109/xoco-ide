@@ -3879,12 +3879,12 @@ dependencies = [
 
 [[package]]
 name = "xoco"
-version = "0.1.0"
-source = "git+https://github.com/Samy109/xoco?tag=v0.1.0#700e2f52518291d47d55a345a8adf2fd59af12df"
+version = "1.0.0"
+source = "git+https://github.com/Samy109/xoco?tag=v1.0.0#77d56083b4d9ab003394d30f1bf06b7f93db1d81"
 
 [[package]]
 name = "xoco-ide"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anthropic",
  "serde_json",

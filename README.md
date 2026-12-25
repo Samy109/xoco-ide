@@ -10,7 +10,8 @@ program to write, run, test, debug and learn it.
 - **Debugger:** breakpoints with conditions, stepping, variables, working out values
 - **Tests, Git, local history, a terminal**, and search over everything with Shift twice
 - **Libraries** from crates.io, folders, Git and C headers with one click
-- **Learning:** a course of 45 lessons that check themselves, the guide, and mistakes explained
+- **Learning:** a course of 51 lessons with exercises and quizzes, a big final project, the guide, and
+  mistakes explained
 - **An assistant** that works with Ollama on your computer or with Claude, if you turn it on
 - **Plugins** in JavaScript, and themes
 
@@ -21,7 +22,7 @@ The shortcuts are the ones of IntelliJ IDEA, or of VS Code if you like those bet
 You need [Rust](https://rustup.rs) 1.98 or newer, also for running Xoco programs.
 
 ```
-cargo install --git https://github.com/Samy109/xoco-ide --tag v0.1.0
+cargo install --git https://github.com/Samy109/xoco-ide --tag v1.0.0
 xoco-ide
 ```
 

@@ -3,10 +3,15 @@ import { S, get, set, api, el, icon, ib, clear, on, emit, command, exec, markdow
 import { tool, toggle } from "./frame.js";
 import { lessons } from "./lessons.js";
 import { why } from "./why.js";
+import { quiz } from "./quiz.js";
 import * as ed from "./editor.js";
 
-const state = () => ({ done: [], code: {}, ...get("learn") }), keep = x => set("learn", { ...state(), ...x });
+const state = () => ({ done: [], code: {}, solved: [], quiz: {}, name: "", ...get("learn") }), keep = x => set("learn", { ...state(), ...x });
 const isDone = id => state().done.includes(id), next = () => lessons.find(l => !isDone(l.id)) || lessons[0];
+// `quiz[id][i]` is 1 when the question was right at the first try, 0 when it took more, and nothing while it is open.
+const answered = id => (state().quiz[id] || []).filter(x => x === 0 || x === 1).length, quizDone = id => answered(id) === quiz[id].length;
+const steps = lessons.filter(l => l.step), built = () => steps.every(l => isDone(l.id));
+const score = () => { const all = Object.values(state().quiz).flat().filter(x => x === 0 || x === 1); return [all.filter(Boolean).length, all.length]; };
 let ui = null, tab = "Course", at = null, mini = null, docs = null;
 
 /** Code in a text: colored, with buttons to copy it or to try it. */
@@ -22,7 +27,7 @@ const tick = t => String(t).split("`").map((x, i) => i % 2 ? el("code.mono", {},
 // ---- the course ----
 function overview() {
   const done = lessons.filter(l => isDone(l.id)).length, n = next(), parts = [...new Set(lessons.map(l => l.part))];
-  return el("div", {}, el(".learnhead", {}, el("h1", {}, done === lessons.length ? "You know Xoco!" : done ? "Welcome back" : "Learn Xoco from zero"), el("p.dim", {}, done === lessons.length ? "You finished the whole course. Now make something of your own." : `${lessons.length} short lessons. Each ends with an exercise that checks itself.`), el(".bar", { style: "width:100%;margin:10px 0" }, el("i", { style: `width:${done / lessons.length * 100}%` })), el(".row", {}, el("button.btn.main", { onclick: () => open(n.id) }, done === lessons.length ? "Look again" : done ? `Go on: ${n.title}` : "Start"), el("span.dim", {}, `${done} of ${lessons.length} done`), el(".grow"), done ? ib("clear-all", "Start all over…", async () => { if (await confirm("Start all over?", "This forgets which lessons you finished, and your answers.", "Start over", true)) { keep({ done: [], code: {} }); draw(); } }) : null)),
+  return el("div", {}, el(".learnhead", {}, el("h1", {}, done === lessons.length ? "You know Xoco!" : done ? "Welcome back" : "Learn Xoco from zero"), el("p.dim", {}, done === lessons.length ? "You finished the whole course. Now make something of your own." : `${lessons.length - steps.length} short lessons with exercises that check themselves and a few questions. Then you build a real finance program in ${steps.length} steps, and get your certificate.`), el(".bar", { style: "width:100%;margin:10px 0" }, el("i", { style: `width:${done / lessons.length * 100}%` })), el(".row", {}, el("button.btn.main", { onclick: () => open(n.id) }, done === lessons.length ? "Look again" : done ? `Go on: ${n.title}` : "Start"), el("span.dim", {}, `${done} of ${lessons.length} done` + (score()[1] ? `, ${score()[0]} of ${score()[1]} questions right at the first try` : "")), el(".grow"), built() ? el("button.btn", { onclick: certificate }, "Your certificate") : null, done ? ib("clear-all", "Start all over…", async () => { if (await confirm("Start all over?", "This forgets which lessons and questions you finished, and your answers.", "Start over", true)) { keep({ done: [], code: {}, solved: [], quiz: {} }); draw(); } }) : null)),
     parts.map(p => { const l = lessons.filter(x => x.part === p); return [el("h5.head", {}, p), l.map(x => el(".item", { style: "height:30px", role: "button", tabIndex: 0, onkeydown: e => e.key === "Enter" && open(x.id), onclick: () => open(x.id) }, icon(isDone(x.id) ? "pass-filled" : "circle-large", isDone(x.id) ? "green" : "dim"), el("span.n", {}, x.title), x === n && done < lessons.length ? el("span.changed", {}, "next") : null))]; }));
 }
 export function open(id) { at = id; tab = "Course"; draw(); }
@@ -37,23 +42,57 @@ function lesson(l) {
   m.onDidChangeContent(() => { saveCode(l.id, m.getValue()); monaco.editor.setModelMarkers(m, "lesson", []); });
   const showMistakes = r => monaco.editor.setModelMarkers(m, "lesson", (r.mistakes || []).filter(x => x.line).map(x => ({ startLineNumber: x.line, endLineNumber: x.line, startColumn: m.getLineFirstNonWhitespaceColumn(x.line) || 1, endColumn: m.getLineMaxColumn(x.line), message: x.msg, severity: 8 })));
   const busy = async f => { [b1, b2].forEach(b => b.disabled = true); result.className = "result"; clear(result, icon("loading~spin"), " One moment…"); try { await f(); } catch (e) { result.className = "result bad"; clear(result, e.message); } [b1, b2].forEach(b => b.disabled = false); };
-  const run = () => busy(async () => { const r = await api("tryRun", { code: m.getValue(), input: l.input }); showMistakes(r); result.className = "result" + (r.mistakes ? " bad" : ""); clear(result, r.mistakes ? r.mistakes.map(mistake) : el("pre", {}, said(r))); });
+  const run = () => busy(async () => { if (windowed(m.getValue())) clear(result, icon("loading~spin"), " Your window opens. Close it to go on here."); const r = await api("tryRun", { code: m.getValue(), input: l.input }); showMistakes(r); result.className = "result" + (r.mistakes ? " bad" : ""); clear(result, r.mistakes ? r.mistakes.map(mistake) : el("pre", {}, said(r))); });
   async function check() {
     await busy(async () => {
       const why = await verdict(l, m.getValue(), showMistakes); if (why) { result.className = "result bad"; return clear(result, el(".row", {}, icon("close", "red"), el("b", {}, "Not yet")), why); }
-      const first = !isDone(l.id); if (first) keep({ done: [...state().done, l.id] }); result.className = "result good"; const n = lessons[i + 1];
-      clear(result, el(".row", {}, icon("pass-filled", "green"), el("b.grow", {}, ["Right!", "Well done!", "That is it!", "Perfect!", "You got it!"][i % 5]), n ? el("button.btn.main", { onclick: () => open(n.id) }, "Next: " + n.title) : el("button.btn.main", { onclick: () => { at = null; draw(); } }, "Finish"))); if (!n && first) emit("tests", { end: { good: 1, bad: 0 } });
+      if (!state().solved.includes(l.id)) keep({ solved: [...state().solved, l.id] }); result.className = "result good"; const praise = ["Right!", "Well done!", "That is it!", "Perfect!", "You got it!"][i % 5];
+      if (quizDone(l.id) || isDone(l.id)) return finish(praise); clear(result, el(".row", {}, icon("pass-filled", "green"), el("b.grow", {}, praise), el("span", {}, "Now the questions below."))); asks.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   }
+  /** The exercise and the questions are done. */
+  function finish(praise) {
+    const first = !isDone(l.id), n = lessons[i + 1]; if (first) keep({ done: [...state().done, l.id] }); result.className = "result good";
+    clear(result, el(".row", {}, icon("pass-filled", "green"), el("b.grow", {}, praise), l.step && built() ? el("button.btn.main", { onclick: certificate }, "Your certificate") : n ? el("button.btn.main", { onclick: () => open(n.id) }, "Next: " + n.title) : el("button.btn.main", { onclick: () => { at = null; draw(); } }, "Finish")));
+    result.scrollIntoView({ behavior: "smooth", block: "nearest" }); if (first && l.step && built()) certificate();
+  }
+  const asks = questions(l, () => { if (state().solved.includes(l.id) && !isDone(l.id)) finish("All right!"); });
   const b1 = el("button.btn.main", { onclick: check, title: "Ctrl+Enter" }, "Check"), b2 = el("button.btn", { onclick: run }, "Run");
   return el("div.lesson", {}, el(".row", {}, el("a", { onclick: () => { at = null; draw(); } }, "‹ All lessons"), el(".grow"), el("span.dim", {}, `${i + 1} of ${lessons.length}`), ib("chevron-left", "The lesson before", () => open(lessons[Math.max(0, i - 1)].id)), ib("chevron-right", "The next lesson", () => open(lessons[Math.min(lessons.length - 1, i + 1)].id))),
     el("h1", {}, l.title, isDone(l.id) ? icon("pass-filled", "green") : null), markdown(l.text, code), host,
-    el(".row", { style: "margin:10px 0;flex-wrap:wrap" }, b1, b2, el(".grow"), ib("question", "Give me a hint", () => { if (!hints++) { clear(result, icon("lightbulb", "yellow"), " ", ...tick(l.hint)); result.className = "result"; } else { result.className = "result"; clear(result, el("div", {}, icon("lightbulb", "yellow"), " ", ...tick(l.hint)), el("a", { onclick: async () => { m.setValue(l.answer); clear(result, "This is one way to do it. Read it well, change something, and see what happens."); } }, "Show me a good answer")); } }), ib("discard", "Start this exercise again", () => m.setValue(l.code)), S.project ? ib("link-external", "Work on it in the big editor", () => big(l, m.getValue())) : null), result);
+    el(".row", { style: "margin:10px 0;flex-wrap:wrap" }, b1, b2, el(".grow"), ib("question", "Give me a hint", () => { if (!hints++) { clear(result, icon("lightbulb", "yellow"), " ", ...tick(l.hint)); result.className = "result"; } else { result.className = "result"; clear(result, el("div", {}, icon("lightbulb", "yellow"), " ", ...tick(l.hint)), el("a", { onclick: async () => { m.setValue(l.answer); clear(result, "This is one way to do it. Read it well, change something, and see what happens."); } }, "Show me a good answer")); } }), ib("discard", "Start this exercise again", () => m.setValue(l.code)), S.project ? ib("link-external", "Work on it in the big editor", () => big(l, m.getValue())) : null), result, asks);
 }
+const windowed = t => /^\s*import\s+ui\b/m.test(t);
+/** The questions under a lesson. A wrong answer can be tried again, but only the first try counts for the score. */
+function questions(l, ready) {
+  const all = quiz[l.id], box = el(".quiz"), mark = (i, v) => { const a = [...(state().quiz[l.id] || [])]; while (a.length < i) a.push(null); a[i] = v; keep({ quiz: { ...state().quiz, [l.id]: a } }); };
+  all.forEach(([ask, choices, reason, text], i) => {
+    let missed = false; const say = el(".said", { role: "status" }), seed = [...l.id + i].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+    const order = choices.map((c, k) => [c, k, (seed * (k + 3) * 7919) % 101]).sort((a, b) => a[2] - b[2] || a[1] - b[1]);
+    const done = v => { buttons.forEach(([b, k]) => { b.disabled = true; b.classList.toggle("right", !k); }); say.className = "said good"; clear(say, icon("pass-filled", "green"), " ", ...tick(reason)); };
+    const buttons = order.map(([c, k]) => [el("button.pick", { onclick: e => { if (k) { missed = true; e.currentTarget.disabled = true; e.currentTarget.classList.add("wrong"); say.className = "said"; clear(say, icon("close", "red"), " Not that one. Try again."); return; } mark(i, missed ? 0 : 1); done(); if (quizDone(l.id)) ready(); } }, ...tick(c)), k]);
+    box.append(el(".ask", {}, el("div", {}, el("b", {}, `${i + 1}. `), ...tick(ask)), text ? code(text.replace(/^!/, ""), "xoco-part") : null, el(".picks", {}, buttons.map(b => b[0])), say)); const was = (state().quiz[l.id] || [])[i]; if (was === 0 || was === 1) done();
+  });
+  box.prepend(el("h5.head", {}, l.step === steps.length ? "The last questions" : "Do you know it?")); return box;
+}
+/** A certificate, only for fun: a picture with a name, the day and the score. */
+function certificate() {
+  const q = x => String(x).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), [good, all] = score(), day = new Date().toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric" });
+  const picture = name => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" font-family="Georgia, serif" text-anchor="middle"><rect width="1000" height="700" fill="#fbf6ea"/><rect x="24" y="24" width="952" height="652" fill="none" stroke="#7a4a24" stroke-width="6"/><rect x="38" y="38" width="924" height="624" fill="none" stroke="#c89b5b" stroke-width="2"/>
+<text x="500" y="125" font-size="50" fill="#4a2a16" letter-spacing="5">CERTIFICATE</text><text x="500" y="168" font-size="21" fill="#7a5a3a">of the Xoco Academy of Tasty Programming</text><text x="500" y="245" font-size="20" fill="#5a4634">This says that</text>
+<text x="500" y="318" font-size="${Math.min(58, 900 / Math.max(8, name.length))}" font-style="italic" fill="#2b1a0e">${q(name)}</text><line x1="250" x2="750" y1="340" y2="340" stroke="#c89b5b" stroke-width="2"/>
+<text x="500" y="390" font-size="20" fill="#5a4634">finished the big Xoco Project: a finance program</text><text x="500" y="420" font-size="20" fill="#5a4634">with a window and many threads, without a single data race.</text><text x="500" y="468" font-size="18" fill="#7a5a3a">${all ? `${good} of ${all} questions right at the first try` : ""}</text>
+<text x="230" y="575" font-size="20" fill="#2b1a0e">${q(day)}</text><line x1="130" x2="330" y1="585" y2="585" stroke="#7a5a3a"/><text x="230" y="608" font-size="15" fill="#7a5a3a">Day</text><text x="770" y="575" font-size="24" font-style="italic" fill="#2b1a0e">C. Ocoa Bean</text><line x1="670" x2="870" y1="585" y2="585" stroke="#7a5a3a"/><text x="770" y="608" font-size="15" fill="#7a5a3a">Head of Chocolate</text>
+<circle cx="500" cy="560" r="52" fill="#7a4a24"/><circle cx="500" cy="560" r="43" fill="none" stroke="#e8c48a" stroke-width="2"/><text x="500" y="577" font-size="46" font-weight="bold" fill="#ffe2b2">X</text><text x="500" y="648" font-size="14" fill="#8a6a4a">Just for fun: this is no real diploma. What you learned is real.</text></svg>`;
+  const show = el(".cert"), name = el("input", { type: "text", value: state().name, placeholder: "Your name", "aria-label": "Your name", maxLength: 60, style: "width:100%;margin-bottom:10px" }), paint = () => { show.innerHTML = picture(name.value.trim() || "Your name"); }; name.oninput = () => { keep({ name: name.value }); paint(); }; paint();
+  const save = async () => { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(picture(name.value.trim() || "Your name")); await i.decode(); const c = document.createElement("canvas"); c.width = 2000; c.height = 1400; c.getContext("2d").drawImage(i, 0, 0, 2000, 1400); const a = el("a", { href: c.toDataURL("image/png"), download: "Xoco certificate.png" }); document.body.append(a); a.click(); a.remove(); toast("Saved with your downloads.", "good"); return false; };
+  dialog("Your certificate", el("div", { style: "width:min(720px,84vw)" }, el("p", { style: "margin-top:0" }, "You did it! Which name should be on it?"), name, show), [["Save as a picture", save], ["Close", () => undefined, "main"]]);
+}
+command("learn.certificate", "Your certificate", certificate, { icon: "mortar-board", when: built });
 /** null when the answer is right; otherwise what to show. */
 async function verdict(l, text, show = () => {}) {
   for (const [re, say] of l.must || []) if (!re.test(text.replace(/\/\/.*$/gm, ""))) return el("div", {}, say);
-  const r = await api("tryRun", { code: text, tests: l.tests, input: l.input }); show(r); if (r.mistakes) return r.mistakes.map(x => x.line ? mistake(x) : el(".oops", {}, "The check cannot use your program: ", ...tick(x.msg))); if (r.late) return el("div", {}, "The program did not stop. Is there a loop without an end?");
+  const r = await api("tryRun", { code: text, tests: l.tests, input: l.input, quiet: true }); show(r); if (r.mistakes) return r.mistakes.map(x => x.line ? mistake(x) : el(".oops", {}, "The check cannot use your program: ", ...tick(x.msg))); if (r.late) return el("div", {}, "The program did not stop. Is there a loop without an end?");
   if (l.tests) { const bad = r.tests.filter(t => !t.ok); if (!r.tests.length) return el("pre", {}, r.err || "The tests did not run."); return bad.length ? r.tests.map(t => el(".row", {}, icon(t.ok ? "pass" : "error", t.ok ? "green" : "red"), el("span", {}, t.name + (t.ok ? "" : ": " + String(t.msg || "").replace(/^an `assert` failed:? ?/, ""))))) : null; }
   if (l.has ? r.out.includes(l.has) : r.out.trimEnd().split("\n").map(x => x.trimEnd()).join("\n").trim() === l.out) return null;
   return [el("div", {}, "It prints:"), el("pre", {}, r.out || "(nothing)", r.err ? el("span.red", {}, r.err) : null), el("div", {}, "It should print:"), el("pre", {}, l.has || l.out)];

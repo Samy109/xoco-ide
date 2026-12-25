@@ -2,6 +2,7 @@
 // `out` is what it should print, `tests` are Xoco tests, `must` are things the code has to have.
 const L = (part, id, title, text, code, answer, check, hint) => ({ part, id, title, text, code, answer, hint, ...check });
 const A = "First steps", B = "Repeating", C = "Functions", D = "Lists and maps", E = "Maybe nothing", F = "Your own types", G = "Who owns it?", H = "When things go wrong", I = "Bigger programs";
+import { more } from "./project.js";
 export const lessons = [
 L(A, "hello", "Say hello", `A program is a list of things to do, from top to bottom. \`println\` prints a line. Text goes between quotes.
 
@@ -1562,7 +1563,7 @@ function main() {
 `, { tests: `test "december" { assert(daysToGo(Date(2026, 12, 1), Date(2026, 12, 24)) == 23, "from the 1st to the 24th are 23 days") }
 test "leap year" { assert(daysToGo(Date(2024, 2, 28), Date(2024, 3, 1)) == 2, "2024 has a 29th of February") }` }, `\`from.daysUntil(to)\``),
 
-L(I, "shop", "Put it all together", `The last one uses most of what you know. A shop has things with a price and a number in stock.
+L(I, "shop", "Put it all together", `This one uses most of what you know. A shop has things with a price and a number in stock.
 
 **Your turn:** finish \`Shop\`.
 
@@ -1570,7 +1571,7 @@ L(I, "shop", "Put it all together", `The last one uses most of what you know. A 
 - \`buy(name, count)\` takes it out and gives back what it costs. It throws \`"no ..."\` with the name if the shop does not have it, and \`"only ... left"\` with the number if there is too little.
 - \`value()\` is what everything in the shop is worth together.
 
-Take your time, and press Check as often as you like. When you are done, you know Xoco.`,
+Take your time, and press Check as often as you like. After this, you know the language, and it is time for windows, drawings and 3D.`,
 `class Item(price: Int, var count: Int)
 
 class Shop {
@@ -1643,4 +1644,5 @@ test "problems" {
     assert((try { "\${s.buy("cake", 1)}" } catch (e: String) { e }) == "no cake", "it should throw: no cake")
     assert((try { "\${s.buy("pen", 4)}" } catch (e: String) { e }) == "only 1 left", "it should throw: only 1 left")
 }` }, "`items[name]!!` is the item once you know that it is there."),
+...more,
 ];

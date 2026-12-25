@@ -242,10 +242,15 @@ impl App {
     fn try_run(&self, a: &Value) -> Res<Value> {
         use xoco::driver::{Make, build, compile_as, failed, quiet};
         static ONE: Mutex<()> = Mutex::new(());
-        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
-        let dir = self.home.join("try");
-        let file = dir.join("program.xoco");
+        static WINDOW: Mutex<()> = Mutex::new(());
         let mine = text(a, "code")?;
+        // A program with a window runs until somebody closes it, and others may run next to it.
+        let quiet_run = a["quiet"] == true || a["only"] == "check";
+        let window = !quiet_run && mine.lines().any(|l| l.trim().trim_end_matches(';').trim() == "import ui");
+        let _window = if window { Some(WINDOW.try_lock().map_err(|_| "Close the window of the last program first.")?) } else { None };
+        let _one = if window { None } else { Some(ONE.lock().unwrap_or_else(|e| e.into_inner())) };
+        let dir = self.home.join("try");
+        let file = dir.join(if window { "window.xoco" } else { "program.xoco" });
         // A piece with only tests in it runs those.
         let starts = |w: &str| mine.lines().any(|l| l.starts_with(w));
         let tests = a["tests"].as_str().or(if starts("test \"") && !["fun", "function", "void"].iter().any(|w| starts(&format!("{w} main("))) { Some("") } else { None });
@@ -272,6 +277,10 @@ impl App {
         if tests.is_some() {
             cmd.env("XOCO_REPORT", "1");
         }
+        if quiet_run {
+            cmd.env("XOCO_WINDOW", "off");
+        }
+        let most = Duration::from_secs(if window { 3600 } else { 10 });
         let mut p = cmd.spawn().map_err(|e| e.to_string())?;
         let _ = p.stdin.take().unwrap().write_all(a["input"].as_str().unwrap_or("").as_bytes());
         // Read a limited amount, so that an endless loop cannot fill the memory.
@@ -286,7 +295,7 @@ impl App {
             if let Ok(Some(s)) = p.try_wait() {
                 break s.code();
             }
-            if from.elapsed() > Duration::from_secs(10) || o.is_finished() && e.is_finished() && from.elapsed() > Duration::from_secs(9) {
+            if from.elapsed() > most {
                 let _ = p.kill();
                 let _ = p.wait();
                 break None;
